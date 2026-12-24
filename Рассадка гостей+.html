@@ -476,14 +476,33 @@ async function start(h){
   if(h?.person){edit(h.person.id);$('pn').value=h.person.n;$('pg').value=h.person.g}
   const slow=setTimeout(()=>{$('save').textContent='Данные пока не отвечают, жду связь'},10000);
   const db=window.claude?.use?await claude.use('db'):null;
-  if(!db){clearTimeout(slow);ready=true;render();backup();$('save').textContent=local?'Сохраняется в этом браузере':'Правки здесь не сохраняются, скачайте файл в конце';return}
-  ref=db.doc('plan/main');
-  ref.onSnapshot(s=>{
-    if(!s.metadata.fromCache){clearTimeout(slow);if(!queue.length)$('save').textContent='Сохранено';ready=true}
-    if(s.metadata.fromCache&&(ready||!s.exists))return;
-    S={people:{},seats:{},tables:{},...structuredClone(s.data()||{})};
-    queue.forEach(play);render();backup();if(!s.metadata.fromCache)flush();
-  },()=>{clearTimeout(slow);$('save').textContent='Связь с данными потеряна, обновите страницу'});
+  // ====== ПОДКЛЮЧЕНИЕ К GOOGLE ТАБЛИЦЕ ======
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycby35GkDGlncD2jexEWUky4p34whXIcImnel3GwDwlacoydzxH3HOtj-RthgqezdXw_7/exec';
+const TOKEN = 'Shakarim2026';
+
+// Чтение через JSONP (обход CORS)
+function loadFromSheet(callback) {
+  const cbName = 'jsonp_' + Date.now();
+  window[cbName] = function(response) {
+    delete window[cbName];
+    script.remove();
+    if (response.success) callback(response.data);
+    else { console.error('Ошибка чтения:', response.error); callback(null); }
+  };
+  const script = document.createElement('script');
+  script.src = WEB_APP_URL + '?action=get&callback=' + cbName;
+  script.onerror = function() { delete window[cbName]; callback(null); };
+  document.body.appendChild(script);
+}
+
+// Запись через POST с text/plain (обход preflight)
+async function saveToSheet(state) {
+  const res = await fetch(WEB_APP_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+    body: JSON.stringify({ action: 'set', token: TOKEN, set: state })
+  });
+  return await res.json();
 }
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({active,sel:[...sel],view:document.body.className.slice(1),text:$('dlg').open?$('text').value:'',person:$('pd').open?{id:who,n:$('pn').value,g:$('pg').value}:null}));
