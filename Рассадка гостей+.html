@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Рассадка гостей</title>
+<meta name="claude:search" content="Рассадка гостей по столам для банкета или корпоратива: seating chart planner. Загружаете список людей из Word, Excel или текста, выбираете стол и нажимаете на имена или целый отдел, и люди переходят за этот стол. Можно отметить несколько человек, поменять гостей местами и вернуть шаг назад. Белые круглые столы стоят в хвойно-зелёном зале с гирляндой, мандариновые стулья показывают занятые места. Есть карта круглого зала, где столы, сцену, танцпол, вход и бар двигают пальцем или мышкой. Готовую рассадку и таблички на столы можно скачать в Excel и Word.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@600;700&display=swap">
+<style>
+/* Новогодний зал: хвойный пол, белые скатерти. Мандариновый — только выбранный стол и занятые места */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1f1a);--ink:light-dark(#0d2a23,#e9f4f0);--dim:light-dark(#4e6b63,#9dbdb3);--line:light-dark(#dbe6e2,#23403a);--soft:light-dark(#eef4f2,#19322b);--pri:light-dark(#0f4a3c,#bfe6d9);--onpri:light-dark(#fff,#0b2a22);--floor:light-dark(#0f4a3c,#08271f);--card:light-dark(#1a5a4a,#113a2f);--onf:#fff;--dimf:#b9dbd0;--hot:#ff9233;--onhot:#2a1300;--disp:Unbounded,"Golos Text",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Golos Text",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:0 16px;cursor:pointer;background:var(--soft);font-weight:500;transition:background-color .16s,opacity .16s}
+button:hover:not(:disabled){background:color-mix(in srgb,currentColor 14%,var(--soft))}
+button:active:not(:disabled){opacity:.75}
+button:disabled{opacity:.5;cursor:default}
+input,textarea,select{border:1px solid var(--line);border-radius:12px;background:var(--bg);min-height:44px;padding:8px 12px}
+:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+header>div:first-child{flex:1 1 300px}
+h1{font:700 22px/1.1 var(--disp);margin:0}
+header p{margin:6px 0 0;font-size:14px;color:var(--dim);display:flex;flex-wrap:wrap;gap:0 14px}
+progress{appearance:none;display:block;width:100%;max-width:420px;height:8px;margin-top:8px;border:0;border-radius:4px;overflow:hidden;background:var(--soft)}
+progress::-webkit-progress-bar{background:var(--soft)}progress::-webkit-progress-value{background:var(--hot);transition:width .2s}progress::-moz-progress-bar{background:var(--hot)}
+.acts{display:flex;gap:8px;overflow-x:auto;padding:5px;margin:-5px}
+.acts button{flex:none;display:flex;gap:8px;align-items:center}.acts svg,.ed svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.acts .main,.go,#add{background:var(--pri)!important;color:var(--onpri);font-weight:600}
+.main:hover,.go:hover,#add:hover{opacity:.88}
+#bar{background:var(--hot);color:var(--onhot);padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+#bar label{display:flex;gap:8px;align-items:center}
+#bar input,#bar select{background:#fff;color:#0d2a23;border-color:#fff}#bar button{background:#2a13001f}#bar button:hover:not(:disabled){background:#2a130033}
+#name{width:170px;font:600 16px var(--disp)}#cap,#pos{width:70px}#free{font-weight:600}
+.tact{display:flex;flex-wrap:wrap;gap:8px;width:100%}#swt{width:100%;max-width:260px}
+#tabs{display:none}
+</style>
+<header><div><h1>Рассадка гостей</h1><p><span id="count">Загружаю список…</span> <span id="save" role="status"></span></p><progress id="prog" max="1" value="0" aria-label="Сколько гостей уже за столами"></progress></div>
+<div class="acts"><button id="undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg><span id="ut">Назад</span></button><button id="load"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>Загрузить список</button><button id="dl" class="main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>Скачать</button></div></header>
+<div id="bar" hidden><label>Сажаем за <input id="name" maxlength="40" aria-label="Название выбранного стола"></label><label>мест <input id="cap" type="number" min="1" max="60"></label><span id="free"></span><button id="more" aria-expanded="false" aria-controls="tact">Настроить стол</button><div class="tact" id="tact" hidden><button id="left" aria-label="Передвинуть стол раньше">←</button><label>место в зале <input id="pos" type="number" min="1"></label><button id="right" aria-label="Передвинуть стол дальше">→</button><button id="lock">Закрепить</button><select id="swt" aria-label="Поменять гостей с другим столом"></select><button id="one">Скачать этот стол</button><button id="del">Удалить стол</button></div></div>
+<style>
+main{flex:1;min-height:0}
+section{overflow-y:auto;padding:16px 20px 40px}
+#people{padding-top:0}
+.top{position:sticky;top:0;background:var(--bg);padding:14px 0 10px;z-index:1;display:flex;gap:8px}.top input{flex:1}.top button{flex:none}
+.grp{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:16px 0 4px}
+.grp h2{font-size:15px;font-weight:600;line-height:1.25;margin:0;overflow-wrap:anywhere}.grp button{flex:none;font-size:14px;padding:0 12px}
+.man{display:flex;align-items:center;gap:4px;border-radius:12px;transition:background-color .16s}
+.man:hover,.man:has(:checked){background:var(--soft)}
+.ck{flex:none;width:40px;height:44px;display:grid;place-items:center;cursor:pointer}.ck input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--pri)}
+.man .pick{flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:none;padding:0;font-weight:400}
+.man .ed{flex:none;width:44px;padding:0;background:none;color:var(--dim)}.ed svg{display:block;margin:auto}
+.man small{color:var(--dim);font-size:13px;text-align:right}.man .owe{color:light-dark(#b3160a,#ffa598);font-weight:500}
+.empty{color:var(--dim);max-width:46ch}
+/* гирлянда прокручивается вместе с залом */
+#tables{background:var(--floor) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='40'%3E%3Cpath d='M0 4Q45 30 90 4T180 4' fill='none' stroke='%23ffffff' stroke-opacity='.35' stroke-width='1.5'/%3E%3Cpath d='M90 4Q135 30 180 4' fill='none' stroke='%23ffffff' stroke-opacity='.35' stroke-width='1.5'/%3E%3Cg%3E%3Ccircle cx='22' cy='18' r='4.5' fill='%23ff9233'/%3E%3Ccircle cx='45' cy='22' r='4.5' fill='%23fff3d6'/%3E%3Ccircle cx='68' cy='18' r='4.5' fill='%23ff9233'/%3E%3Ccircle cx='112' cy='18' r='4.5' fill='%23fff3d6'/%3E%3Ccircle cx='135' cy='22' r='4.5' fill='%23ff9233'/%3E%3Ccircle cx='158' cy='18' r='4.5' fill='%23fff3d6'/%3E%3C/g%3E%3C/svg%3E") repeat-x 0 0 local;color:var(--onf);padding-top:44px}
+.tools{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:16px}.tools label{display:flex;gap:8px;align-items:center}
+.tools input{width:74px;background:#fff;color:#0d2a23;border-color:#fff}.tools button{background:#ffffff24;color:#fff}.tools button:hover{background:#ffffff3d!important}.tools #auto{background:#fff;color:#0f4a3c;font-weight:600}.tools #auto:hover{background:#dff1eb!important}
+#hall{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.t{--seat:var(--hot);--sub:var(--dimf);border-radius:20px;background:var(--card);padding:14px 14px 16px;cursor:pointer;transition:background-color .16s}
+.t.on{--seat:#2a1300;--sub:#4f2600;background:var(--hot);color:var(--onhot)}.t.over{outline:3px dashed #fff;outline-offset:2px}
+.t>button{display:block;width:100%;background:none!important;padding:0;font:600 16px/1.25 var(--disp);overflow-wrap:anywhere}
+.t small{display:block;font:500 13px "Golos Text",system-ui,sans-serif;color:var(--sub)}
+.t>svg{display:block;width:100%;max-width:156px;margin:6px auto 4px}.t text{font:700 18px var(--disp)}
+.t h3{font-size:13px;line-height:1.25;font-weight:500;color:var(--sub);margin:10px 0 2px;overflow-wrap:anywhere}
+.sit .who{display:block;width:calc(100% + 16px);margin:0 -8px;padding:4px 8px;min-height:38px;border-radius:10px;background:none;text-align:left;font-size:15px;font-weight:400;line-height:1.25;overflow-wrap:anywhere}
+.sit .who:hover{background:#ffffff24}.sit .who[aria-pressed=true]{background:#fff;color:#0d2a23;font-weight:600}
+.seg{display:inline-flex;margin-right:14px;vertical-align:top;gap:4px;padding:4px;border-radius:16px;background:#ffffff1f;margin-bottom:12px}.seg button{background:none;color:#fff}.seg button:hover{background:#ffffff24!important}.seg [aria-pressed=true]{background:#fff!important;color:#0f4a3c;font-weight:600}
+#tables.plan .cardsonly{display:none}#tables.plan .main1{display:inline-flex;margin-right:14px;vertical-align:top}#mt{gap:8px}#mt [aria-pressed=true]{background:#dff1eb;color:#0f4a3c}#mt [aria-pressed=true]:hover{background:#fff!important}
+#tables{container-type:inline-size}#hall.map{grid-template-columns:minmax(0,1fr);align-items:start}#plan{display:block;width:100%;max-width:min(100%,calc(100dvh - 130px));min-width:min(100%,340px);margin:0 auto;user-select:none;-webkit-user-select:none}
+@container(min-width:760px){#hall.map{grid-template-columns:minmax(0,1fr) 220px!important}}
+#plan [data-m]{cursor:pointer;outline:none}#plan.mv [data-m]{cursor:grab;touch-action:none}#plan [data-m]:focus-visible .halo{stroke:#fff;stroke-width:4}#plan .over .halo{stroke:#fff;stroke-width:4;stroke-dasharray:10 6}
+#sel{background:var(--bg);border-top:1px solid var(--line);padding:10px 20px;display:flex;gap:8px;align-items:center;overflow-x:auto}#sel>*{flex:none}#sn{font-weight:600;margin-right:4px}
+#sel #sit{background:var(--hot);color:var(--onhot);font-weight:600}
+dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 32px));padding:24px}
+dialog::backdrop{background:#04150fb3}dialog h2{margin:0 0 10px;font:700 20px/1.2 var(--disp)}dialog textarea{width:100%;height:150px}dialog input{width:100%}dialog label input{margin-top:4px}
+.pick3{display:grid;gap:8px}.pick3 button{display:grid;text-align:left;padding:14px 16px;border-radius:16px}.pick3 span{font-size:14px;font-weight:400;color:var(--dim)}
+#px{margin-right:auto;color:light-dark(#b3160a,#ffa598)}.row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:light-dark(#0b1f1a,#f1f8f5);color:light-dark(#fff,#0b1f1a);padding:12px 18px;border-radius:14px;max-width:calc(100vw - 32px);width:max-content;z-index:5}
+#toast button{background:var(--hot);color:var(--onhot);margin-left:12px;min-height:44px;font-weight:600}
+@media(min-width:641px){body{display:grid;grid-template:auto auto minmax(0,1fr) auto/clamp(280px,29vw,380px) minmax(0,1fr)}#name{width:120px}#cap{width:58px;padding-inline:10px}
+header{grid-area:1/1/2/3}#bar{grid-area:2/1}main{display:contents}#people{grid-area:3/1/5/2}#tables{grid-area:2/2/4/3}#sel{grid-area:4/2}}
+@media(max-width:640px){header{padding:12px 16px}header>div:first-child{flex:none;width:100%}h1{font-size:19px}main{overflow:hidden}section{height:100%;padding:16px 16px 32px}#people{padding-top:0}
+#bar{padding:10px 16px}#name{width:120px}#cap,#pos{width:64px}.tools{gap:8px}.tools input{width:62px}
+#load{order:1}#sel{padding:10px 16px}#tabs{display:flex;gap:8px;padding:8px 16px;border-top:1px solid var(--line)}#tabs button{flex:1;background:none;color:var(--dim)}#tabs .on{background:var(--soft);color:var(--ink);font-weight:600}
+body.vp #tables,body.vt #people{display:none}#hall{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.t{padding:12px 10px 14px}#toast{bottom:136px}}
+</style>
+<main><section id="people" aria-label="Люди"><div class="top"><input id="q" type="search" placeholder="Поиск" aria-label="Найти человека или отдел"><button id="add">Добавить</button></div><div id="list"></div></section>
+<section id="tables" aria-label="Столы"><div class="seg" role="group" aria-label="Вид зала"><button id="vc">Карточки</button><button id="vm">Карта зала</button></div><div class="tools main1"><label>Столов <input id="tn" type="number" min="1" max="200"></label><label class="cardsonly">Мест за каждым <input id="tc" type="number" min="1" max="60"></label><button id="auto" class="cardsonly">Рассадить остальных сами</button><button id="clear" class="cardsonly">Освободить столы</button></div><div id="mt" class="tools" hidden><button id="mv" aria-pressed="true">Двигать столы</button><button data-k="stage">Сцена</button><button data-k="dance">Танцпол</button><button data-k="door">Вход</button><button data-k="bar">Бар</button><button id="even">Расставить ровно</button></div><div id="hall"></div></section></main>
+<div id="sel" hidden><span id="sn"></span><button id="sit"></button><button id="swap">Поменять местами</button><button id="out">Убрать из-за стола</button><button id="sed">Изменить</button><button id="off">Снять выбор</button></div>
+<div id="tabs"><button id="tabP">Люди</button><button id="tabT">Столы</button></div>
+<dialog id="dlg" aria-labelledby="dh"><h2 id="dh">Загрузить список</h2><p>Word, Excel, CSV или текст. Если в Excel есть столбец «Стол», люди сразу сядут по нему. Тех, кто уже сидит и есть в новом списке, страница оставит на местах. Если вы добавляли людей или меняли имена здесь, внесите это и в файл: новый список заменит старый.</p>
+<input id="file" type="file" accept=".docx,.xlsx,.xls,.csv,.txt" aria-label="Файл со списком"><p>Или вставьте список:</p><textarea id="text" aria-label="Список текстом"></textarea><p id="found" role="status"></p>
+<div class="row"><button id="no">Закрыть</button><button id="yes" class="go" disabled>Заменить список</button></div></dialog>
+<dialog id="dd" aria-labelledby="ddh"><h2 id="ddh">Скачать рассадку</h2><div class="pick3"><button id="xl"><b>Excel</b><span>По столам и по алфавиту, с суммами и оплатой</span></button><button id="doc"><b>Word</b><span>Общий список столов, без сумм</span></button><button id="png"><b>Карта зала</b><span>Картинка с расположением столов для ресторана</span></button><button id="cards"><b>Таблички на столы</b><span>Word, каждый стол на своей странице крупно</span></button></div><div class="row"><button id="dc">Закрыть</button></div></dialog>
+<dialog id="pd" aria-labelledby="ph"><form id="pf"><h2 id="ph">Добавить человека</h2><p><label>Имя<input id="pn" maxlength="120" autocomplete="off" required></label></p><p><label>Отдел<input id="pg" maxlength="160" list="gl" autocomplete="off" placeholder="Без отдела"></label></p><datalist id="gl"></datalist><p id="pm" role="status"></p>
+<div class="row"><button type="button" id="px">Удалить</button><button type="button" id="pc">Закрыть</button><button id="ps" class="go">Добавить</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const word=(n,a,b,c)=>n+' '+({one:a,few:b}[new Intl.PluralRules('ru').select(n)]||c);
+const isObj=v=>v&&typeof v=='object'&&!Array.isArray(v);
+let S={people:{},seats:{},tables:{}},active=null,queue=[],undo=[],busy=false,ref=null,found=null,ready=false,toastT,mode='c',mv=true,drag=null,sel=new Set;
+
+/* ---- чтение списка ---- */
+const tidy=s=>s.replace(/[\s\u00a0]+/g,' ').trim();
+function person(line){
+  const s=tidy(line).replace(/^\d+\s*[.)]\s*/,'');
+  const m=s.match(/^(.*?)\s*[-–—]*\s*(\d{1,3}\s?[05]00)(?!\d{2})(.*)$/);
+  if(!m||!m[1])return{n:s,plain:true};
+  const rest=m[3].replace(/^0/,'').trim(),paid=rest.startsWith('+'),note=rest.replace(/^[+\-–—\s]+/,'').replace(/^\((.*)\)$/,'$1');
+  return{n:m[1],sum:+m[2].replace(/\s/,''),paid,note:note.length>2?note:''};
+}
+// lines: [{text, lvl}], lvl — номер списка Word, если он есть
+function parse(lines){
+  const full=lines.filter(l=>tidy(l.text)),first=full[0]?.lvl;
+  const byList=first&&full.some(l=>l.lvl&&l.lvl!==first),sums=full.some(l=>!person(l.text).plain),blanks=lines.some((l,i)=>i&&i<lines.length-1&&!tidy(l.text));
+  let g='Без отдела',out=[];
+  lines.forEach((l,i)=>{
+    const t=tidy(l.text);if(!t)return;
+    const p=person(t);
+    const head=byList&&l.lvl?l.lvl===first:sums?p.plain:t.endsWith(':')||blanks&&(!i||!tidy(lines[i-1].text));
+    if(head)g=p.n.replace(/:$/,'');else{delete p.plain;out.push({...p,g})}
+  });
+  return out;
+}
+function rows(a){
+  a=a.map(r=>[...r].map(c=>tidy(String(c??''))));
+  const h=a.findIndex(r=>r.some(c=>/^(фио|ф\.и\.о|имя|гость|аты|name)/i.test(c)));
+  if(h<0)return parse(a.map(r=>({text:r.filter((c,i)=>c&&!(i==0&&/^\d+$/.test(c))).join(' – ')})));
+  const col=re=>a[h].findIndex(c=>re.test(c)),N=col(/^(фио|ф\.и\.о|имя|гость|аты|name)/i),G=col(/отдел|кафедр|подразд|бөлім|блок|department/i),T=col(/^(стол|үстел|table)/i),M=col(/сумм/i),P=col(/оплат/i),K=col(/примеч/i);
+  return a.slice(h+1).filter(r=>r[N]).map(r=>({n:r[N],g:r[G]||'Без отдела',...(r[T]&&r[T]!='Без стола'&&{table:/^\d+$/.test(r[T])?'Стол '+r[T]:r[T]}),...(r[M]&&{sum:+r[M].replace(/\D/g,''),paid:/^(да|\+)/i.test(r[P]||''),note:r[K]||''})}));
+}
+const libs={};
+const lib=(name,url)=>window[name]?Promise.resolve(window[name]):libs[name]??=new Promise((ok,no)=>{const s=document.createElement('script');s.src=url;s.onload=()=>ok(window[name]);s.onerror=()=>{delete libs[name];no(Error('Не загрузилась библиотека, проверьте интернет'))};document.head.append(s)});
+const zip=()=>lib('JSZip','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'),sheet=()=>lib('XLSX','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+async function readFile(f){
+  const ext=f.name.split('.').pop().toLowerCase();
+  if(ext=='docx'){
+    const z=await(await zip()).loadAsync(f),x=new DOMParser().parseFromString(await z.file('word/document.xml').async('string'),'text/xml');
+    const val=(p,t)=>p.getElementsByTagName(t)[0]?.getAttribute('w:val');
+    const text=p=>[...p.getElementsByTagName('*')].map(e=>e.nodeName=='w:t'?e.textContent:e.nodeName=='w:br'?'\n':e.nodeName=='w:tab'?' ':'').join('');
+    const trs=[...x.getElementsByTagName('w:tr')];
+    if(trs.length)return rows(trs.map(r=>[...r.getElementsByTagName('w:tc')].map(text)));
+    return parse([...x.getElementsByTagName('w:p')].flatMap(p=>{const id=val(p,'w:numId'),lvl=id?id+'/'+(val(p,'w:ilvl')||0):null;return text(p).split('\n').map(t=>({text:t,lvl}))}));
+  }
+  if(/^xlsx?$/.test(ext)){const X=await sheet(),b=X.read(await f.arrayBuffer());return rows(X.utils.sheet_to_json(b.Sheets[b.SheetNames[0]],{header:1,raw:false}))}
+  if(ext=='csv'){const X=await sheet(),b=X.read(await f.text(),{type:'string',raw:true});return rows(X.utils.sheet_to_json(b.Sheets[b.SheetNames[0]],{header:1,raw:false}))}
+  if(ext=='txt')return parse((await f.text()).split(/\r?\n/).map(text=>({text})));
+  throw Error('Этот формат не читается. Подойдут docx, xlsx, csv и txt');
+}
+// id стола — первый свободный номер, порядок в зале — отдельно: после перестановки они не совпадают
+const slot=(tables,cap=10)=>{let n=1;while(tables['t'+n])n++;return['t'+n,{name:'Стол '+n,cap,o:Math.max(0,...Object.values(tables).filter(Boolean).map(t=>t.o))+1}]};
+function build(list,old){
+  const st={people:{},seats:{},tables:{},marks:structuredClone(old.marks||{})},left={};
+  for(const [id,t] of Object.entries(old.tables))if(t)st.tables[id]={...t};
+  for(const [id,p] of Object.entries(old.people))if(old.seats[id])(left[p.g+'|'+p.n]??=[]).push(old.seats[id]);
+  const add=name=>{const [id,t]=slot(st.tables);st.tables[id]=t;if(name)st.tables[id].name=name;return id};
+  list.forEach(({table,...p},i)=>{
+    const id='p'+String(i+1).padStart(4,'0');st.people[id]=p;
+    const seat=table?Object.keys(st.tables).find(k=>st.tables[k].name==table)||add(table):left[p.g+'|'+p.n]?.shift();
+    if(seat&&st.tables[seat])st.seats[id]=seat;
+  });
+  for(const [id,t] of Object.entries(st.tables))t.cap=Math.max(t.cap,Object.values(st.seats).filter(x=>x==id).length);
+  while(Object.values(st.tables).reduce((a,t)=>a+t.cap,0)<list.length)add();
+  return st;
+}
+
+/* ---- состояние, отмена, сохранение ---- */
+function merge(t,p){for(const k in p)if(isObj(p[k])&&isObj(t[k]))merge(t[k],p[k]);else t[k]=structuredClone(p[k])}
+function inverse(t,p){const r={};for(const k in p)r[k]=isObj(p[k])&&isObj(t[k])?inverse(t[k],p[k]):structuredClone(t[k]??null);return r}
+// Копия в браузере: состояние и неотправленные правки переживают перезагрузку, даже если база не ответила
+// shortcut: очередь одна на браузер, при двух открытых вкладках офлайн выживет очередь последней
+const KEY='seating-file-32';
+let local=true;
+function backup(){try{localStorage.setItem(KEY,JSON.stringify({S,queue,active,mode,undo:undo.slice(-30)}));local=true}catch{try{localStorage.setItem(KEY,JSON.stringify({S,queue,active}));local=true}catch{local=false}}}
+function restore(){try{const b=JSON.parse(localStorage.getItem(KEY));if(b?.S?.people&&Array.isArray(b.queue)){S=b.S;queue=b.queue;active=b.active;undo=b.undo||[];mode=b.mode||'c';return true}}catch{}return false}
+const limit=p=>{let t;return Promise.race([p,new Promise((_,no)=>t=setTimeout(()=>no({code:'timeout'}),12000))]).finally(()=>clearTimeout(t))};
+const play=op=>{if(op.set)S=structuredClone(op.set);else merge(S,op.patch)};
+function act(op,label='правка'){
+  if(!ready)return say('Подождите, данные ещё загружаются');
+  $('toast').hidden=true; // иначе «Вернуть как было» отменит уже другое действие
+  if(label){undo.push({label,...(op.set?{set:structuredClone(S)}:{patch:inverse(S,op.patch)})});if(undo.length>100)undo.shift()}
+  play(op);
+  const last=queue.at(-1);
+  if(op.patch&&last?.patch&&(queue.length>1||!busy))merge(last.patch,op.patch);else queue.push(structuredClone(op));
+  render();backup();flush();
+}
+async function flush(){
+  if(!ref){if(queue.length)$('save').textContent=local?'Сохранено в этом браузере':'Не сохраняется, скачайте файл в конце';return}
+  if(busy)return;busy=true;
+  while(queue.length){
+    $('save').textContent='Сохраняю…';
+    try{await limit(queue[0].set?ref.set(queue[0].set):ref.update(queue[0].patch));queue.shift();backup();$('save').textContent='Сохранено'}
+    catch(e){$('save').textContent=e?.code=='invalid_argument'?'Нет прав на изменение, правки не сохраняются':local?'Сохранено в браузере, отправляю ещё раз':'Не сохранилось, пробую ещё раз';busy=false;if(e?.code!='invalid_argument')setTimeout(flush,4000);return}
+  }
+  busy=false;
+}
+
+/* ---- выборки ---- */
+const ids=()=>Object.keys(S.people).filter(k=>S.people[k]).sort();
+const tabs=()=>Object.entries(S.tables).filter(e=>e[1]).map(([id,t])=>({id,...t})).sort((a,b)=>a.o-b.o);
+const seatOf=id=>S.tables[S.seats[id]]?S.seats[id]:null;
+const at=t=>ids().filter(id=>seatOf(id)==t);
+const groups=list=>{const m=new Map;for(const id of list){const g=S.people[id].g;m.has(g)?m.get(g).push(id):m.set(g,[id])}return m};
+function say(t,undoable){
+  $('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,undoable?12000:4000);
+  if(undoable){const b=document.createElement('button');b.textContent='Вернуть как было';b.onclick=back;$('toast').append(b)}
+}
+function seat(list,t){
+  const T=S.tables[t];if(!T)return say('Сначала выберите стол');
+  if(T.lock)return say(`«${T.name}» закреплён. Сначала открепите его`);
+  const stuck=list.find(id=>seatOf(id)!=t&&S.tables[seatOf(id)]?.lock);if(stuck)return say(`${S.people[stuck].n} сидит за закреплённым столом. Сначала открепите его`);
+  list=list.filter(id=>seatOf(id)!=t);
+  const free=T.cap-at(t).length,go=list.slice(0,Math.max(0,free));
+  go.forEach(id=>sel.delete(id));
+  if(go.length)act({patch:{seats:Object.fromEntries(go.map(id=>[id,t]))}},'посадка');
+  if(go.length<list.length)say(go.length?`${T.name} заполнен. Сели ${go.length}, ещё ${list.length-go.length} ждут другой стол`:`${T.name} заполнен. Выберите другой стол`);
+}
+
+/* ---- показ ---- */
+const seats=(n,cap)=>{
+  const w=Math.min(17,250/cap),h=Math.min(12,w);let s='';
+  for(let i=0;i<cap;i++)s+=`<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="${h/2.6}" transform="translate(65 65) rotate(${(i*360/cap).toFixed(1)}) translate(0 -54)" ${i<n?'fill="var(--seat)"':'fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="1.5"'}/>`;
+  return s+'<circle cx="65" cy="65" r="42" fill="#fff"/><circle cx="65" cy="65" r="36" fill="none" stroke="#cfe0da" stroke-width="1.5"/>';
+};
+function chairs(n,cap){
+  return `<svg viewBox="0 0 130 130" aria-hidden="true">${seats(n,cap)}<text x="65" y="71.5" text-anchor="middle" fill="#0d2a23">${n}/${cap}</text></svg>`;
+}
+/* ---- карта круглого зала: круг радиусом 480 в поле 1000×1000 ---- */
+const MARKS={stage:{n:'Сцена',x:500,y:78,w:240,h:76},dance:{n:'Танцпол',x:500,y:500,w:230,h:230},door:{n:'Вход',x:500,y:950,w:130,h:46},bar:{n:'Бар',x:905,y:500,w:80,h:150,off:true}};
+const marks=()=>Object.entries(MARKS).map(([k,d])=>({k,...d,...S.marks?.[k]}));
+// Ровные круги от стены к центру, мимо сцены, танцпола, входа и бара
+function slots(d,need){
+  const out=[],rest=[],M=marks().filter(m=>!m.off);
+  for(let R=476-d/2;R>=d/2;R-=d){
+    const n=Math.floor(Math.PI/Math.asin(d/2/R)),ring=[];
+    for(let i=0;i<n;i++){const a=(i+.5)/n*2*Math.PI-Math.PI/2,x=500+R*Math.cos(a),y=500+R*Math.sin(a);
+      if(M.every(m=>m.k=='dance'?Math.hypot(x-m.x,y-m.y)>=m.w/2+d/2:Math.hypot(Math.max(0,Math.abs(x-m.x)-m.w/2),Math.max(0,Math.abs(y-m.y)-m.h/2))>=d/2))ring.push({x,y})}
+    // неполный круг заполняем через равные промежутки, чтобы зал не был однобоким
+    const k=Math.max(0,Math.min(ring.length,need-out.length)),pick=new Set(Array.from({length:k},(_,i)=>Math.floor((i+.5)*ring.length/k)));
+    ring.forEach((p,i)=>(pick.has(i)?out:rest).push(p));
+  }
+  return[...out,...rest];
+}
+// Столы, которые двигали, стоят где поставили; остальные занимают свободные места
+function layout(T=tabs()){
+  let d=132,free=slots(d,T.length);while(free.length<T.length&&d>28)free=slots(d-=3,T.length);
+  const pos={},near=(p,l)=>l.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<d*.9);
+  for(const t of T)if(t.x!=null)pos[t.id]={x:t.x,y:t.y};
+  T.forEach((t,i)=>{if(!pos[t.id]){const p=free.find(p=>!near(p,Object.values(pos)))||free[i%free.length]||{x:500,y:500};pos[t.id]={x:Math.round(p.x),y:Math.round(p.y)}}});
+  return{d,pos};
+}
+function plan2d(by,paper){
+  const T=tabs(),{d,pos}=layout(T),z=d/130,c=paper?{floor:'#fff',wall:'#0f4a3c',mark:'#dfeae6',ink:'#0d2a23',seat:'#ff9233'}:{floor:'var(--card)',wall:'#ffffff66',mark:'#ffffff26',ink:'#fff',seat:'var(--hot)'};
+  const label=t=>{const m=t.name.match(/^стол\s+(\S{1,4})$/i),n=m?m[1]:t.name.length>13?t.name.slice(0,12)+'…':t.name;
+    return `<text x="65" y="${m?68:63}" text-anchor="middle" font-size="${m?32:Math.min(24,115/n.length)}" font-weight="700" fill="#0d2a23">${esc(n)}</text><text x="65" y="${m?88:84}" text-anchor="middle" font-size="16" fill="#0d2a23">${by[t.id]?.length||0}/${t.cap}</text>`};
+  return `<svg id="plan" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" font-family="Golos Text,system-ui,sans-serif" color="${c.ink}"${paper?' width="2000" height="2000"':` class="${mv?'mv':''}" role="group" aria-label="Карта зала"`}>${paper?'<rect width="1000" height="1000" fill="#fff"/>':''}<circle cx="500" cy="500" r="490" fill="${c.floor}" stroke="${c.wall}" stroke-width="8"/>`
+  +marks().filter(m=>!m.off).map(m=>`<g data-m="mark:${m.k}" data-f="mark:${m.k}" ${paper?'':`tabindex="0" role="button" aria-label="${m.n}"`} transform="translate(${m.x} ${m.y})"><rect class="halo" x="${-m.w/2}" y="${-m.h/2}" width="${m.w}" height="${m.h}" rx="${m.k=='dance'?m.w/2:14}" fill="${c.mark}"/><text y="9" text-anchor="middle" font-size="26" font-weight="600" fill="${c.ink}">${m.n}</text></g>`).join('')
+  +T.map(t=>{const on=!paper&&t.id==active;return `<g data-m="${t.id}" data-t="${t.id}" data-f="m${t.id}" ${paper?'':`tabindex="0" role="button" aria-pressed="${on}" aria-label="${esc(t.name)}, занято ${by[t.id]?.length||0} из ${t.cap}"`} transform="translate(${pos[t.id].x} ${pos[t.id].y})" style="--seat:${on?'#2a1300':c.seat}"${on?' color="#2a1300"':''}><circle class="halo" r="${d/2-1}" fill="${on?'var(--hot)':'transparent'}"/><g transform="scale(${z.toFixed(3)}) translate(-65 -65)">${seats(by[t.id]?.length||0,t.cap)}${paper?'<circle cx="65" cy="65" r="42" fill="#fff" stroke="#0f4a3c" stroke-width="2"/>':''}${label(t)}</g></g>`}).join('')+'</svg>';
+}
+function render(){
+  const all=ids(),T=tabs(),sat=all.filter(seatOf).length,by={};
+  for(const id of all){const s=seatOf(id);if(s)(by[s]??=[]).push(id)}
+  if(!S.tables[active])active=T[0]?.id??null;
+  for(const id of sel)if(!S.people[id])sel.delete(id);
+  const A=S.tables[active],focus=document.activeElement?.dataset?.f;
+  $('count').textContent=all.length?`${word(all.length,'гость','гостя','гостей')}, за столами ${sat}, без стола ${all.length-sat}`:'Список пуст';
+  $('prog').max=all.length||1;$('prog').value=sat;$('undo').disabled=!undo.length;$('ut').textContent=undo.length?'Назад: '+undo.at(-1).label:'Назад';$('dl').disabled=!all.length;
+  $('bar').hidden=!A;
+  const put=(i,v)=>{if(document.activeElement!=$(i))$(i).value=v};
+  if(A){put('name',A.name);put('cap',A.cap);const f=A.cap-(by[active]?.length||0);$('free').textContent=f>0?'свободно '+f:'мест нет';const i=T.findIndex(t=>t.id==active);put('pos',i+1);$('left').disabled=!i;$('right').disabled=i==T.length-1;$('lock').textContent=A.lock?'Открепить':'Закрепить';$('cap').disabled=$('del').disabled=!!A.lock;$('one').disabled=!by[active];
+    $('swt').innerHTML='<option value="">Обменять гостей с…</option>'+T.filter(t=>t.id!=active&&!t.lock).map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');$('swt').disabled=!!A.lock}
+  const two=[...sel],any=two.some(seatOf);
+  $('sel').hidden=!sel.size;$('sn').textContent=`Выбрано: ${sel.size}`;$('sit').textContent=A?`Посадить за «${A.name}»`:'';$('sit').hidden=!A;
+  $('swap').hidden=two.length!=2||seatOf(two[0])==seatOf(two[1]);$('sed').hidden=two.length!=1;$('out').hidden=!any
+  put('tn',T.length);put('tc',T[0]?.cap??10);
+  $('tabP').textContent=`Люди (${all.length-sat})`;$('tabT').textContent=`Столы (${T.length})`;
+  const q=$('q').value.trim().toLowerCase();
+  const show=all.filter(id=>q?(S.people[id].n+' '+S.people[id].g).toLowerCase().includes(q):!seatOf(id));
+  $('list').innerHTML=show.length?[...groups(show)].map(([g,l])=>{const w=l.filter(id=>!seatOf(id));return `<div class="grp"><h2>${esc(g)}</h2>${w.length?`<button data-g="${esc(g)}" data-f="g${esc(g)}" title="Посадить весь отдел за выбранный стол">Посадить всех (${w.length})</button>`:''}</div>`+l.map(id=>{const p=S.people[id],s=seatOf(id);return `<div class="man"><label class="ck"><input type="checkbox" data-c="${id}" data-f="c${id}"${sel.has(id)?' checked':''} aria-label="Выбрать: ${esc(p.n)}"></label><button class="pick" draggable="true" data-p="${id}" data-f="${id}"><span>${esc(p.n)}</span>${s?`<small>${esc(S.tables[s].name)}</small>`:p.sum&&(!p.paid||p.note)?`<small class="owe">${esc(p.note||'не оплачено')}</small>`:''}</button><button class="ed" data-e="${id}" aria-label="Изменить: ${esc(p.n)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></button></div>`}).join('')}).join('')
+    :`<p class="empty">${q?'Никого не нашлось.':all.length?'Все за столами. Чтобы пересадить, нажмите на имя за столом, потом на другой стол.':'Загрузите список гостей из Word или Excel.'}</p>`;
+  const card=t=>{const l=by[t.id]||[];return `<div class="t${t.id==active?' on':''}" data-t="${t.id}" draggable="true"><button data-f="${t.id}" aria-pressed="${t.id==active}">${esc(t.name)}${t.lock?'<small>закреплён</small>':''}</button>${chairs(l.length,t.cap)}${[...groups(l)].map(([g,m])=>`<h3>${esc(g)}</h3>`+m.map(id=>`<div class="sit" draggable="true" data-p="${id}"><button class="who" data-s="${id}" data-f="s${id}" aria-pressed="${sel.has(id)}">${esc(S.people[id].n)}</button></div>`).join('')).join('')}</div>`};
+  const M=mode=='m';$('vc').setAttribute('aria-pressed',!M);$('vm').setAttribute('aria-pressed',M);$('mt').hidden=!M;$('tables').className=M?'plan':'';$('mv').setAttribute('aria-pressed',mv);
+  for(const m of marks())document.querySelector(`[data-k=${m.k}]`).setAttribute('aria-pressed',!m.off);
+  // во время перетаскивания карту не перерисовываем, иначе стол выпадет из-под пальца
+  if(!drag){$('hall').className=M?'map':'';$('hall').innerHTML=M?plan2d(by)+(A?card({id:active,...A}):''):T.map(card).join('')}
+  if(focus)[...document.querySelectorAll('[data-f]')].find(e=>e.dataset.f==focus)?.focus({preventScroll:true});
+}
+const view=v=>{document.body.className='v'+v;$('tabP').className=v=='p'?'on':'';$('tabT').className=v=='t'?'on':''};
+
+/* ---- действия ---- */
+$('tabP').onclick=()=>view('p');$('tabT').onclick=()=>view('t');
+$('q').oninput=render;
+$('list').onchange=e=>{const id=e.target.dataset.c;if(id){e.target.checked?sel.add(id):sel.delete(id);render()}};
+const stuckAt=l=>{const id=l.find(id=>S.tables[seatOf(id)]?.lock);if(id)say(`${S.people[id].n} сидит за закреплённым столом. Сначала открепите его`);return id};
+$('sit').onclick=()=>seat([...sel],active);
+$('off').onclick=()=>{sel.clear();render()};
+$('sed').onclick=()=>{const[id]=sel;sel.clear();render();edit(id)};
+$('out').onclick=()=>{const l=[...sel].filter(seatOf);if(stuckAt(l))return;sel.clear();act({patch:{seats:Object.fromEntries(l.map(id=>[id,null]))}},'убрать из-за стола')};
+$('swap').onclick=()=>{const[a,b]=sel;if(stuckAt([a,b]))return;sel.clear();act({patch:{seats:{[a]:seatOf(b),[b]:seatOf(a)}}},'обмен местами');say(`${S.people[a].n} и ${S.people[b].n} поменялись местами`,true)};
+$('swt').onchange=e=>{const b=e.target.value,A=S.tables[active],B=S.tables[b];if(!B)return;const la=at(active),lb=at(b);
+  if(la.length>B.cap||lb.length>A.cap){e.target.value='';return say(`Не хватает мест: за «${A.name}» ${la.length} из ${A.cap}, за «${B.name}» ${lb.length} из ${B.cap}`)}
+  if(!la.length&&!lb.length){e.target.value='';return say('За обоими столами никого нет')}
+  act({patch:{seats:Object.fromEntries([...la.map(id=>[id,b]),...lb.map(id=>[id,active])])}},'обмен столов');say(`«${A.name}» и «${B.name}» обменялись гостями`,true)};
+$('more').onclick=()=>{const h=$('tact').hidden=!$('tact').hidden;$('more').setAttribute('aria-expanded',!h);$('more').textContent=h?'Настроить стол':'Скрыть настройки'};
+$('list').onclick=e=>{if(e.target.closest('.ck'))return;const d=e.target.closest('[data-e]');if(d)return edit(d.dataset.e);const p=e.target.closest('[data-p]'),g=e.target.closest('[data-g]');
+  if(p)seat([p.dataset.p],active);
+  else if(g)seat(ids().filter(id=>S.people[id].g==g.dataset.g&&!seatOf(id)),active)};
+$('hall').onclick=e=>{if(moved){moved=false;return}const d=e.target.closest('[data-s]');if(d){const id=d.dataset.s;sel.has(id)?sel.delete(id):sel.add(id);return render()}const t=e.target.closest('[data-t]');
+  if(t){active=t.dataset.t;if(sel.size)return seat([...sel],active),render();render();if(innerWidth<=640&&mode=='c')view('p')}};
+document.addEventListener('dragstart',e=>{const p=e.target.closest?.('[data-p]');const t=e.target.closest?.('[data-t]');if(p||t)e.dataTransfer.setData('text/plain',p?p.dataset.p:'table:'+t.dataset.t)});
+$('vc').onclick=()=>{mode='c';render();backup()};$('vm').onclick=()=>{mode='m';render();backup()};
+$('mv').onclick=()=>{mv=!mv;render()};
+$('mt').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;const m=marks().find(m=>m.k==k);act({patch:{marks:{[k]:{x:m.x,y:m.y,off:!m.off}}}},m.off?'добавить: '+m.n:'убрать: '+m.n)});
+$('even').onclick=()=>{act({patch:{tables:Object.fromEntries(tabs().map(t=>[t.id,{x:null,y:null}]))}},'расстановка на карте');say('Столы расставлены ровными кругами',true)};
+let moved=false;
+// Круг: дальше стены поставить нельзя
+function clamp(m,x,y){
+  const k=m.startsWith('mark:')&&MARKS[m.slice(5)],r=k?Math.min(k.w,k.h)/2:layout().d/2,R=488-r,q=Math.hypot(x-500,y-500);
+  return q>R?{x:Math.round(500+(x-500)*R/q),y:Math.round(500+(y-500)*R/q)}:{x:Math.round(x),y:Math.round(y)};
+}
+// Вместе с одним столом закрепляем и остальные, чтобы они не перескочили
+function put2d(m,p){
+  const {pos}=layout(),mark=m.startsWith('mark:');if(!mark)pos[m]=p;
+  act({patch:{tables:pos,...(mark&&{marks:{[m.slice(5)]:{...p,off:false}}})}},'перестановка на карте');
+}
+const spot=m=>m.startsWith('mark:')?marks().find(x=>'mark:'+x.k==m):layout().pos[m];
+const at2d=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform($('plan').getScreenCTM().inverse());
+$('hall').addEventListener('pointerdown',e=>{moved=false;const g=e.target.closest('[data-m]');if(!g||!mv||e.button)return;
+  const m=g.dataset.m,p=at2d(e),o=spot(m);drag={g,m,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,to:null};g.setPointerCapture(e.pointerId)});
+$('hall').addEventListener('pointermove',e=>{if(drag&&!e.buttons)return drop2d(); // кнопку отпустили за окном
+  if(!drag||!drag.to&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6)return;
+  if(!drag.to)drag.g.parentNode.append(drag.g);
+  const p=at2d(e);drag.to=clamp(drag.m,p.x+drag.dx,p.y+drag.dy);drag.g.setAttribute('transform',`translate(${drag.to.x} ${drag.to.y})`)});
+const drop2d=()=>{const d=drag;drag=null;if(d?.to){moved=true;setTimeout(()=>moved=false);if(!d.m.startsWith('mark:'))active=d.m;put2d(d.m,d.to)}};
+$('hall').addEventListener('pointerup',drop2d);
+$('hall').addEventListener('pointercancel',()=>{drag=null;render()});
+$('hall').addEventListener('keydown',e=>{const g=e.target.closest('[data-m]');if(!g)return;const m=g.dataset.m,s={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];
+  if(s&&mv){e.preventDefault();const o=spot(m);put2d(m,clamp(m,o.x+s[0],o.y+s[1]))}else if((e.key=='Enter'||e.key==' ')&&g.dataset.t){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+$('hall').ondragover=e=>{const t=e.target.closest('[data-t]');document.querySelectorAll('.over').forEach(x=>x!=t&&x.classList.remove('over'));if(t){e.preventDefault();t.classList.add('over')}};
+$('hall').ondrop=e=>{const t=e.target.closest('[data-t]'),id=e.dataTransfer.getData('text/plain');e.preventDefault();t?.classList.remove('over');if(t&&id.startsWith('table:'))move(id.slice(6),tabs().findIndex(x=>x.id==t.dataset.t));else if(t&&S.people[id])seat(sel.has(id)?[...sel]:[id],t.dataset.t)};
+$('people').ondragover=e=>e.preventDefault();
+$('people').ondrop=e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(S.people[id]&&seatOf(id)){if(S.tables[seatOf(id)].lock)return say('Стол закреплён. Сначала открепите его');act({patch:{seats:{[id]:null}}},'убрать из-за стола')}};
+document.addEventListener('dragend',()=>document.querySelectorAll('.over').forEach(x=>x.classList.remove('over')));
+function back(){if(!ready)return;const {label,...op}=undo.pop()||{};if(!label)return;act(op,null);say('Отменено: '+label)}
+$('undo').onclick=back;
+function move(id,to){
+  const T=tabs(),os=T.map(t=>t.o),from=T.findIndex(t=>t.id==id);if(from<0||from==to)return;
+  T.splice(to,0,...T.splice(from,1));
+  act({patch:{tables:Object.fromEntries(T.map((t,i)=>[t.id,{o:os[i]}]).filter(([k,v])=>S.tables[k].o!=v.o))}},'перестановка стола');
+  document.querySelector(`[data-t="${id}"]`)?.scrollIntoView({block:'nearest'});
+  say(`${S.tables[id].name}: место ${to+1} из ${T.length}`);
+}
+const step=d=>move(active,tabs().findIndex(t=>t.id==active)+d);
+$('left').onclick=()=>step(-1);$('right').onclick=()=>step(1);
+$('pos').onchange=e=>move(active,num(e,1,tabs().length)-1);
+$('lock').onclick=()=>{const T=S.tables[active],on=!T.lock;act({patch:{tables:{[active]:{lock:on||null}}}},on?'закрепление':'открепление');say(on?`«${T.name}» закреплён: авторассадка и очистка его не тронут`:`«${T.name}» откреплён`)};
+$('name').onchange=e=>{const v=tidy(e.target.value);if(!v)e.target.value=S.tables[active].name;else act({patch:{tables:{[active]:{name:v}}}},'название стола')};
+const num=(e,min,max)=>{const v=Math.min(max,Math.max(min,Math.round(+e.target.value)||min));e.target.value=v;return v};
+$('cap').onchange=e=>{const n=at(active).length,v=num(e,Math.max(1,n),60);act({patch:{tables:{[active]:{cap:v}}}},'число мест')};
+$('tc').onchange=e=>{const v=num(e,1,60);act({patch:{tables:Object.fromEntries(tabs().filter(t=>!t.lock).map(t=>[t.id,{cap:Math.max(v,at(t.id).length)}]))}},'число мест')};
+$('tn').onchange=e=>{const n=num(e,1,200),T=tabs(),p={},all={...S.tables};
+  for(let i=T.length;i<n;i++){const [id,t]=slot(all,T[0]?.cap);all[id]=p[id]=t}
+  const cut=T.slice(n),used=cut.find(t=>t.lock||at(t.id).length);
+  if(used){e.target.value=T.length;return say(used.lock?`«${used.name}» закреплён. Сначала открепите его`:`За «${used.name}» сидят люди. Сначала освободите его`)}
+  cut.forEach(t=>p[t.id]=null);if(Object.keys(p).length)act({patch:{tables:p}},'число столов')};
+$('del').onclick=()=>{const l=at(active);act({patch:{tables:{[active]:null},seats:Object.fromEntries(l.map(id=>[id,null]))}},'удаление стола');say('Стол удалён'+(l.length?', его гости снова в списке':''),true)};
+$('clear').onclick=()=>{const l=ids().filter(id=>seatOf(id)&&!S.tables[seatOf(id)].lock);if(l.length){act({patch:{seats:Object.fromEntries(l.map(id=>[id,null]))}},'освобождение столов');say('Столы свободны, кроме закреплённых',true)}};
+// Отдел занимает пустые столы целиком, остаток идёт туда, где после него меньше всего пустых мест
+function autoPlan(){
+  const T=tabs().filter(t=>!t.lock).map(t=>({...t,free:t.cap-at(t.id).length})),seats={},tables={},cap=tabs()[0]?.cap||10;
+  const put=(t,l)=>{l.forEach(id=>seats[id]=t.id);t.free-=l.length};
+  const fresh=()=>{const [id,n]=slot({...S.tables,...tables},cap),t={id,...n,free:cap};tables[id]=n;T.push(t);return t};
+  const rest=[];
+  for(const l of groups(ids().filter(id=>!seatOf(id))).values()){
+    for(let t;(t=T.find(t=>t.free==t.cap&&t.cap<=l.length));)put(t,l.splice(0,t.cap));
+    if(l.length)rest.push(l);
+  }
+  rest.sort((a,b)=>b.length-a.length);
+  for(const l of rest)while(l.length){
+    const fit=T.filter(t=>t.free>=l.length).sort((a,b)=>a.free-b.free)[0];
+    const t=fit||T.filter(t=>t.free>0).sort((a,b)=>b.free-a.free)[0]||fresh();
+    put(t,l.splice(0,t.free));
+  }
+  return{seats,tables};
+}
+$('auto').onclick=()=>{const p=autoPlan(),n=Object.keys(p.seats).length,k=Object.keys(p.tables).length;if(!n)return say('Все уже за столами');act({patch:p},'авторассадка');say(`Рассажено: ${n}`+(k?`. Добавлено столов: ${k}`:''),true)};
+
+/* ---- добавить, изменить, удалить человека ---- */
+let who=null;
+function edit(id){
+  who=id;const p=S.people[id];
+  $('ph').textContent=id?'Изменить данные':'Добавить человека';$('ps').textContent=id?'Сохранить':'Добавить';$('px').hidden=!id;$('pm').textContent='';
+  $('pn').value=p?.n||'';$('pg').value=p?.g||'';
+  $('gl').innerHTML=[...groups(ids()).keys()].map(g=>`<option value="${esc(g)}">`).join('');
+  $('pd').showModal();$('pn').focus();
+}
+$('add').onclick=()=>edit(null);
+$('pc').onclick=()=>$('pd').close();
+$('px').onclick=()=>{act({patch:{people:{[who]:null},seats:{[who]:null}}},'удаление человека');$('pd').close();say('Человек удалён',true)};
+$('pf').onsubmit=e=>{e.preventDefault();
+  const n=tidy($('pn').value),g=tidy($('pg').value)||'Без отдела';
+  if(!n)return $('pm').textContent='Введите имя';
+  if(!ready)return $('pm').textContent='Подождите, данные ещё загружаются';
+  if(who){act({patch:{people:{[who]:{n,g}}}},'изменение имени');return $('pd').close()}
+  const id='p'+String(Math.max(0,...Object.keys(S.people).map(k=>+k.slice(1)))+1).padStart(4,'0');
+  act({patch:{people:{[id]:{n,g}}}},'новый человек');
+  $('pm').textContent=`Добавлено: ${n}. Можно ввести следующего`;$('pn').value='';$('pn').focus()};
+
+/* ---- загрузка ---- */
+const offer=l=>{found=l;$('yes').disabled=!l?.length;$('found').textContent=l?l.length?`Нашлось: ${word(l.length,'человек','человека','человек')}, отделов ${new Set(l.map(p=>p.g)).size}`:'Имён не нашлось':''};
+$('load').onclick=()=>{$('file').value='';$('text').value='';offer(null);$('dlg').showModal()};
+$('no').onclick=()=>$('dlg').close();
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;offer(null);$('found').textContent='Читаю файл…';try{offer(await readFile(f))}catch(x){offer(null);$('found').textContent='Файл не прочитался. '+(x.message||'')}};
+$('text').oninput=e=>offer(e.target.value.trim()?parse(e.target.value.split('\n').map(text=>({text}))):null);
+$('yes').onclick=()=>{if(!ready)return say('Подождите, данные ещё загружаются');act({set:build(found,S)},'новый список');$('dlg').close();say('Список загружен',true)};
+
+/* ---- выгрузка ---- */
+const plan=()=>[...tabs().map(t=>({name:t.name,l:at(t.id)})).filter(t=>t.l.length),{name:'Без стола',l:ids().filter(id=>!seatOf(id))}].filter(t=>t.l.length);
+async function xlsx(){
+  const X=await sheet(),info=p=>[p.g,p.sum||'',p.sum?p.paid?'Да':'Нет':'',p.note||''],b=X.utils.book_new();
+  const add=(n,a,w)=>{const s=X.utils.aoa_to_sheet(a);s['!cols']=w.map(wch=>({wch}));s['!autofilter']={ref:s['!ref']};X.utils.book_append_sheet(b,s,n)};
+  add('По столам',[['Стол','Место','ФИО','Отдел','Сумма','Оплачено','Примечание'],...plan().flatMap(t=>t.l.map((id,i)=>[t.name,i+1,S.people[id].n,...info(S.people[id])]))],[14,8,38,50,10,11,20]);
+  add('По алфавиту',[['ФИО','Стол','Отдел'],...ids().map(id=>[S.people[id].n,S.tables[seatOf(id)]?.name||'Без стола',S.people[id].g]).sort((a,b)=>a[0].localeCompare(b[0],'kk'))],[38,14,50]);
+  return X.write(b,{type:'array',bookType:'xlsx'});
+}
+async function docx(list=plan(),page){
+  const z=new(await zip()),p=(t,b)=>`<w:p><w:pPr>${b?'<w:keepNext/><w:spacing w:before="280" w:after="60"/>':'<w:spacing w:after="20"/>'}</w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${b?'<w:b/>':''}<w:sz w:val="${b?30:24}"/></w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r></w:p>`;
+  const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  z.file('[Content_Types].xml',H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  z.file('_rels/.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  z.file('word/document.xml',H+'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+list.map(page||(t=>p(`${t.name} (${t.l.length})`,1)+t.l.map((id,i)=>p(`${i+1}. ${S.people[id].n}, ${S.people[id].g}`)).join(''))).join('')+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="850" w:bottom="1134" w:left="1134" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>');
+  return z.generateAsync({type:'blob'});
+}
+async function save(filename,make,btn){
+  btn.disabled=true;$('dd').close();
+  try{
+    const data=await make(),d=window.claude?.use?await claude.use('downloads'):null;
+    if(d)await d.save({filename,data});
+    else if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click()}
+    else say('Здесь скачать нельзя. Откройте страницу в браузере под своим аккаунтом');
+  }catch(e){if(e?.code!='declined')say('Файл не скачался. '+(e?.code=='rate_limited'?'Подождите немного и нажмите ещё раз':'Попробуйте ещё раз'))}
+  btn.disabled=false;
+}
+// Шрифт списка меньше, если гостей много, чтобы стол поместился на один лист
+async function placards(){
+  const p=(t,sz,b,brk)=>`<w:p><w:pPr>${brk?'<w:pageBreakBefore/>':''}<w:spacing w:before="0" w:after="${b?360:60}"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${b?'<w:b/>':''}<w:sz w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r></w:p>`;
+  return docx(tabs().map(t=>({name:t.name,l:at(t.id)})).filter(t=>t.l.length),(t,i)=>p(t.name,t.name.length>12?80:144,1,i)+t.l.map(id=>p(S.people[id].n,t.l.length>30?22:t.l.length>16?32:44)).join(''));
+}
+async function mapPng(){
+  const by={};for(const id of ids()){const t=seatOf(id);if(t)(by[t]??=[]).push(id)}
+  const url=URL.createObjectURL(new Blob([plan2d(by,true)],{type:'image/svg+xml'})),im=new Image();
+  try{im.src=url;await im.decode();const c=document.createElement('canvas');c.width=c.height=2000;c.getContext('2d').drawImage(im,0,0,2000,2000);return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('png')),'image/png'))}finally{URL.revokeObjectURL(url)}
+}
+$('png').onclick=e=>save('Карта зала.png',mapPng,e.currentTarget);
+$('dl').onclick=()=>$('dd').showModal();$('dc').onclick=()=>$('dd').close();
+$('cards').onclick=e=>{if(!ids().some(seatOf)){$('dd').close();return say('Сначала посадите людей за столы')}save('Таблички на столы.docx',placards,e.currentTarget)};
+$('xl').onclick=e=>save('Рассадка.xlsx',xlsx,e.currentTarget);
+$('doc').onclick=e=>save('Рассадка.docx',()=>docx(),e.currentTarget);
+$('one').onclick=e=>{const name=S.tables[active].name,l=at(active);save(tidy(name.replace(/[^\p{L}\d ._-]/gu,' '))+'.docx',()=>docx([{name,l}]),e.currentTarget)};
+
+/* ---- запуск ---- */
+view('t');
+async function start(h){
+  if(h?.active){active=h.active;view(h.view)}
+  sel=new Set(h?.sel);
+  if(h?.text){$('dlg').showModal();$('text').value=h.text;$('text').oninput({target:$('text')})}
+  if(!restore())S={"people": {"p0001": {"n": "Орынбеков Д.Р", "g": "Ректорат"}, "p0002": {"n": "Қайрат А", "g": "Ректорат"}, "p0003": {"n": "Оспанова Д.М", "g": "Ректорат"}, "p0004": {"n": "Карибаев М.С", "g": "Ректорат"}, "p0005": {"n": "Қалибекқызы Ж", "g": "Ректорат"}, "p0006": {"n": "Касымов А.Б", "g": "Ректорат"}, "p0007": {"n": "Дулатбай Е.А", "g": "Ректорат"}, "p0008": {"n": "Дарибаев Б.С", "g": "Ректорат"}, "p0009": {"n": "Молдағалиева Т", "g": "Ректорат"}, "p0010": {"n": "Бекетова Камар", "g": "Ректорат"}, "p0011": {"n": "Ахмет Қуаныш", "g": "Ректорат"}, "p0012": {"n": "Еспембетова Б.А", "g": "Ректорат"}, "p0013": {"n": "Нурмухамбетова К.М", "g": "Стратегия және әлеуметтік даму жөніндегі блог"}, "p0014": {"n": "Зарина Маратовна", "g": "Стратегия және әлеуметтік даму жөніндегі блог"}, "p0015": {"n": "Азат А.Д", "g": "Стратегия және әлеуметтік даму жөніндегі блог"}, "p0016": {"n": "Советканов Аслан", "g": "Стратегия және әлеуметтік даму жөніндегі блог"}, "p0017": {"n": "Тұрлыбеков Н.К", "g": "Стратегия және әлеуметтік даму жөніндегі блог"}, "p0018": {"n": "Тұрсынова Д.А", "g": "Стратегия және әлеуметтік даму жөніндегі блог"}, "p0019": {"n": "Еспембетов А.С", "g": "Стратегия және әлеуметтік даму жөніндегі блог"}, "p0020": {"n": "Кайсанов С.Б", "g": "Стратегия және әлеуметтік даму жөніндегі блог"}, "p0021": {"n": "Джилкишева А.Г", "g": "Стратегия және әлеуметтік даму жөніндегі блог"}, "p0022": {"n": "Үсенбай А", "g": "Стратегия және әлеуметтік даму жөніндегі блог"}, "p0023": {"n": "Готман Л.А", "g": "Стратегия және әлеуметтік даму жөніндегі блог"}, "p0024": {"n": "Сергибаева Ж.М", "g": "Стратегия және әлеуметтік даму жөніндегі блог"}, "p0025": {"n": "Зарлыканова А.К", "g": "Академиялық блог"}, "p0026": {"n": "Спанова А.М", "g": "Академиялық блог"}, "p0027": {"n": "Иманбаева Д.М", "g": "Академиялық блог"}, "p0028": {"n": "Темирова А.С", "g": "Академиялық блог"}, "p0029": {"n": "Жунисбекова П.Е", "g": "Академиялық блог"}, "p0030": {"n": "Қабдығалиева Е.Е", "g": "Академиялық блог"}, "p0031": {"n": "Оралханова Б.Т", "g": "Академиялық блог"}, "p0032": {"n": "Қасымова Е.Д", "g": "Академиялық блог"}, "p0033": {"n": "Кенжебаева Ж.Д", "g": "Академиялық блог"}, "p0034": {"n": "Абдраимова Ж.Т", "g": "Академиялық блог"}, "p0035": {"n": "Габдуллина Л.Б", "g": "Академиялық блог"}, "p0036": {"n": "Кайырбекова Айжан", "g": "Академиялық блог"}, "p0037": {"n": "Ахметжанова Нагима", "g": "Академиялық блог"}, "p0038": {"n": "Уркунбаева О", "g": "Академиялық блог"}, "p0039": {"n": "Джунусова Д.С", "g": "Академиялық блог"}, "p0040": {"n": "Сарқыт Д", "g": "Академиялық блог"}, "p0041": {"n": "Байкадамова А.М", "g": "Ғылым жөніндегі блог"}, "p0042": {"n": "Майжанова А.О", "g": "Ғылым жөніндегі блог"}, "p0043": {"n": "Қабаева Қ.М", "g": "Ғылым жөніндегі блог"}, "p0044": {"n": "Кунафиянова А.С", "g": "Ғылым жөніндегі блог"}, "p0045": {"n": "Оралова З.О", "g": "Ғылым жөніндегі блог"}, "p0046": {"n": "Евлампиева Е.П", "g": "Ғылым жөніндегі блог"}, "p0047": {"n": "Нургазезова А.Н", "g": "Ғылым жөніндегі блог"}, "p0048": {"n": "Шаңбай Т", "g": "Ғылым жөніндегі блог"}, "p0049": {"n": "Тортенова Г.С", "g": "Ғылым жөніндегі блог"}, "p0050": {"n": "Смагулова А.Т", "g": "Ғылым жөніндегі блог"}, "p0051": {"n": "Мусагалиева К.А", "g": "Ғылым жөніндегі блог"}, "p0052": {"n": "Касымова Асем Аленовна", "g": "Ғылым жөніндегі блог"}, "p0053": {"n": "Газизова Н.С", "g": "Ғылым жөніндегі блог"}, "p0054": {"n": "Асаубаева А.С", "g": "Аппарат блог"}, "p0055": {"n": "Мамырбаева Д.А", "g": "Аппарат блог"}, "p0056": {"n": "Мухамеджанова А.К", "g": "Аппарат блог"}, "p0057": {"n": "Бекбосинова Д.С", "g": "Аппарат блог"}, "p0058": {"n": "Баймуханова Ж.Б", "g": "Аппарат блог"}, "p0059": {"n": "Смагулова Г.Т", "g": "Аппарат блог"}, "p0060": {"n": "Елеусизова Б.Ж", "g": "Аппарат блог"}, "p0061": {"n": "Базылханова Л.С", "g": "Аппарат блог"}, "p0062": {"n": "Акылбекова Н.Х", "g": "Аппарат блог"}, "p0063": {"n": "Князов М", "g": "Аппарат блог"}, "p0064": {"n": "Алжасарова М.А", "g": "Аппарат блог"}, "p0065": {"n": "Аширбекова Ж.А", "g": "Аппарат блог"}, "p0066": {"n": "Асылбек Д", "g": "Аппарат блог"}, "p0067": {"n": "Рахимов Н.Б", "g": "Аппарат блог"}, "p0068": {"n": "Едігенова Г", "g": "Аппарат блог"}, "p0069": {"n": "Шоканбаева А.Б", "g": "Аппарат блог"}, "p0070": {"n": "Берекболова Г.Д", "g": "Аппарат блог"}, "p0071": {"n": "Химадиев М", "g": "Аппарат блог"}, "p0072": {"n": "Жапашева Н.Ж", "g": "Аппарат блог"}, "p0073": {"n": "Карасаев Б.К", "g": "Аппарат блог"}, "p0074": {"n": "Махметов Д.У", "g": "Аппарат блог"}, "p0075": {"n": "Енекеева Д", "g": "Аппарат блог"}, "p0076": {"n": "Кожебаев Ж", "g": "Аппарат блог"}, "p0077": {"n": "Трахимбаева К", "g": "Аппарат блог"}, "p0078": {"n": "Маженова К", "g": "Аппарат блог"}, "p0079": {"n": "Ыбышова А", "g": "Аппарат блог"}, "p0080": {"n": "Турдыбаев Д", "g": "Аппарат блог"}, "p0081": {"n": "Тусупжанов М", "g": "Аппарат блог"}, "p0082": {"n": "Газухина В.А", "g": "Аппарат блог"}, "p0083": {"n": "Жумагазина К", "g": "Аппарат блог"}, "p0084": {"n": "Тұрғанбаев С", "g": "Аппарат блог"}, "p0085": {"n": "Абылгазинов Қанат", "g": "Аппарат блог"}, "p0086": {"n": "Шагенова Г", "g": "Аппарат блог"}, "p0087": {"n": "Капанов С.К", "g": "Аппарат блог"}, "p0088": {"n": "Зекенов Т.Ш", "g": "Аппарат блог"}, "p0089": {"n": "Мубарак Ақтан", "g": "Аппарат блог"}, "p0090": {"n": "Тусупова М.Р", "g": "Аппарат блог"}, "p0091": {"n": "Абдикакимов М.Т", "g": "Цифрландыру жөніндегі блок"}, "p0092": {"n": "Даниярұлы Т", "g": "Цифрландыру жөніндегі блок"}, "p0093": {"n": "Бақытбеков Е", "g": "Цифрландыру жөніндегі блок"}, "p0094": {"n": "Кабдуллин М", "g": "Цифрландыру жөніндегі блок"}, "p0095": {"n": "Кеңесқалиева М", "g": "Цифрландыру жөніндегі блок"}, "p0096": {"n": "Абдикаримова Тоты Тілеулесовна", "g": "Шәкәрім жоғары колледжі"}, "p0097": {"n": "Кайрбаева Айгуль Маулеткажиевна", "g": "Шәкәрім жоғары колледжі"}, "p0098": {"n": "Мауткаримова Альбина Сарқытқызы", "g": "Шәкәрім жоғары колледжі"}, "p0099": {"n": "Камзанова Галия Кызылбалановна", "g": "Шәкәрім жоғары колледжі"}, "p0100": {"n": "Жараскулова Айзада Тлеубекқызы", "g": "Шәкәрім жоғары колледжі"}, "p0101": {"n": "Болатбаев Қуаныш", "g": "Шәкәрім жоғары колледжі"}, "p0102": {"n": "Дулатов Жалғас Дулатұлы", "g": "Шәкәрім жоғары колледжі"}, "p0103": {"n": "Тынбаева Жания Токановна", "g": "Шәкәрім жоғары колледжі"}, "p0104": {"n": "Искакова Венера Берикхановна", "g": "Шәкәрім жоғары колледжі"}, "p0105": {"n": "Калиакпарова Айнаш Мукатаевна", "g": "Шәкәрім жоғары колледжі"}, "p0106": {"n": "Ногаева Гульмира Макашевна", "g": "Шәкәрім жоғары колледжі"}, "p0107": {"n": "Сайлаубеков Еркебұлан Магзумбекович", "g": "Шәкәрім жоғары колледжі"}, "p0108": {"n": "Советова Анар Айтқазықызы", "g": "Шәкәрім жоғары колледжі"}, "p0109": {"n": "Түктиев Кайрат Тойынбекович", "g": "Шәкәрім жоғары колледжі"}, "p0110": {"n": "Тургалиева Сымбат Аянқызы", "g": "Шәкәрім жоғары колледжі"}, "p0111": {"n": "Түсіпова Лаура Асқарқызы", "g": "Шәкәрім жоғары колледжі"}, "p0112": {"n": "Хамитов Асылжан Талғатұлы", "g": "Шәкәрім жоғары колледжі"}, "p0113": {"n": "Ғалымбек Наргиз Ғалымбекқызы", "g": "Шәкәрім жоғары колледжі"}, "p0114": {"n": "Нурекенова Аружан Мейрқызы", "g": "Шәкәрім жоғары колледжі"}, "p0115": {"n": "Жұматов Бекзат Нұрболұлы", "g": "Шәкәрім жоғары колледжі"}, "p0116": {"n": "Қалияс Айдана Қуанышқызы", "g": "Шәкәрім жоғары колледжі"}, "p0117": {"n": "Адис Айткүн", "g": "Шәкәрім жоғары колледжі"}, "p0118": {"n": "Түсіпханов Темірлан Айдынұлы", "g": "Шәкәрім жоғары колледжі"}, "p0119": {"n": "Султангалиев Санджар Серикбекович", "g": "Шәкәрім жоғары колледжі"}, "p0120": {"n": "Боранбаева Диана Канатовна", "g": "Шәкәрім жоғары колледжі"}, "p0121": {"n": "Медетбекова Әйгерім Ерболқызы", "g": "Шәкәрім жоғары колледжі"}, "p0122": {"n": "Мэлсов Нұржан Ернұрұлы", "g": "Шәкәрім жоғары колледжі"}, "p0123": {"n": "Бапинова С.С", "g": "Шәкәрім жоғары колледжі"}, "p0124": {"n": "Габдуллин А.А", "g": "Шәкәрім жоғары колледжі"}, "p0125": {"n": "Құмаш А", "g": "Шәкәрім жоғары колледжі"}, "p0126": {"n": "Досунова А.Б", "g": "Шәкәрім жоғары колледжі"}, "p0127": {"n": "Серикова А.Е", "g": "Шәкәрім жоғары колледжі"}, "p0128": {"n": "Жадуова Г.С", "g": "Шәкәрім жоғары колледжі"}, "p0129": {"n": "Мұқашева А.Н", "g": "Шәкәрім жоғары колледжі"}, "p0130": {"n": "Бейсембаев Е.С", "g": "Шәкәрім жоғары колледжі"}, "p0131": {"n": "Нұржанқызы Н", "g": "Шәкәрім жоғары колледжі"}, "p0132": {"n": "Искакова А.Б", "g": "Шәкәрім жоғары колледжі"}, "p0133": {"n": "Қилымбек А", "g": "Шәкәрім жоғары колледжі"}, "p0134": {"n": "Жумагельдина Т.М", "g": "Шәкәрім жоғары колледжі"}, "p0135": {"n": "Жапарғали Н.М", "g": "Шәкәрім жоғары колледжі"}, "p0136": {"n": "Нуртазина Г.Қ", "g": "Шәкәрім жоғары колледжі"}, "p0137": {"n": "Бейғазы А.Б", "g": "Шәкәрім жоғары колледжі"}, "p0138": {"n": "Алипова С.Б", "g": "Шәкәрім жоғары колледжі"}, "p0139": {"n": "Балғабайқызы А", "g": "Шәкәрім жоғары колледжі"}, "p0140": {"n": "Рыстемирова Д.Ж", "g": "Шәкәрім жоғары колледжі"}, "p0141": {"n": "Жумагулов Б.Б", "g": "Шәкәрім жоғары колледжі"}, "p0142": {"n": "Тілеуғазина А.Д", "g": "Шәкәрім жоғары колледжі"}, "p0143": {"n": "Айткалиев Ильяс", "g": "Шәкәрім жоғары колледжі"}, "p0144": {"n": "Касымов С.К", "g": "«Тамақ технологиясы» кафедрасы"}, "p0145": {"n": "Нурымхан Г.Н", "g": "«Тамақ технологиясы» кафедрасы"}, "p0146": {"n": "Кулуштаева Б.М", "g": "«Тамақ технологиясы» кафедрасы"}, "p0147": {"n": "Амирханов К.Ж", "g": "«Тамақ технологиясы» кафедрасы"}, "p0148": {"n": "Утегенова А.О", "g": "«Тамақ технологиясы» кафедрасы"}, "p0149": {"n": "Камбарова А.С", "g": "«Тамақ технологиясы» кафедрасы"}, "p0150": {"n": "Жуманова Г.Т", "g": "«Тамақ технологиясы» кафедрасы"}, "p0151": {"n": "Атамбаева Ж.М", "g": "«Тамақ технологиясы» кафедрасы"}, "p0152": {"n": "Рахимжанова А.М", "g": "«Химия және биология» кафедрасы"}, "p0153": {"n": "Мукаев Ж.Т", "g": "«Химия және биология» кафедрасы"}, "p0154": {"n": "Хромов В.А", "g": "«Химия және биология» кафедрасы"}, "p0155": {"n": "Нурекенова А.Н", "g": "«Химия және биология» кафедрасы"}, "p0156": {"n": "Садыкова Р.А", "g": "«Химия және биология» кафедрасы"}, "p0157": {"n": "Сапакова А.К", "g": "«Химия және биология» кафедрасы"}, "p0158": {"n": "Жармухаметова Р.О", "g": "«Химия және биология» кафедрасы"}, "p0159": {"n": "Нурпеисова А.М", "g": "«Химия және биология» кафедрасы"}, "p0160": {"n": "Кобегенова А.И", "g": "«Химия және биология» кафедрасы"}, "p0161": {"n": "Исенова М.К", "g": "«Химия және биология» кафедрасы"}, "p0162": {"n": "Куанышбаева М.Г", "g": "«Химия және биология» кафедрасы"}, "p0163": {"n": "Ташкенова А.К", "g": "«Химия және биология» кафедрасы"}, "p0164": {"n": "Төкенова Ж.С", "g": "«Химия және биология» кафедрасы"}, "p0165": {"n": "Мақсұтова Г.Ө", "g": "«Химия және биология» кафедрасы"}, "p0166": {"n": "Советбаев Р.А", "g": "«Автоматтандыру және ақпараттық технологиялар» кафедрасы"}, "p0167": {"n": "Назаров Р.Н", "g": "«Автоматтандыру және ақпараттық технологиялар» кафедрасы"}, "p0168": {"n": "Шаяхметов Е", "g": "«Автоматтандыру және ақпараттық технологиялар» кафедрасы"}, "p0169": {"n": "Жылкыбаев Т.С", "g": "«Автоматтандыру және ақпараттық технологиялар» кафедрасы"}, "p0170": {"n": "Золотов А.Д", "g": "«Автоматтандыру және ақпараттық технологиялар» кафедрасы"}, "p0171": {"n": "Советбаев Е.Р", "g": "«Автоматтандыру және ақпараттық технологиялар» кафедрасы"}, "p0172": {"n": "Қожахметова Д.О", "g": "«Автоматтандыру және ақпараттық технологиялар» кафедрасы"}, "p0173": {"n": "Оспанов Е", "g": "«Автоматтандыру және ақпараттық технологиялар» кафедрасы"}, "p0174": {"n": "Курушбаева Д", "g": "«Автоматтандыру және ақпараттық технологиялар» кафедрасы"}, "p0175": {"n": "Ахметова Б.С", "g": "«Ауыл шаруашылығы» кафедрасы"}, "p0176": {"n": "Сатиева К.Р", "g": "«Ауыл шаруашылығы» кафедрасы"}, "p0177": {"n": "Закиева А.А", "g": "«Ауыл шаруашылығы» кафедрасы"}, "p0178": {"n": "Ибраева Р.М", "g": "«Ауыл шаруашылығы» кафедрасы"}, "p0179": {"n": "Нусупов А.М", "g": "«Ауыл шаруашылығы» кафедрасы"}, "p0180": {"n": "Уалиева А.Б", "g": "«Ауыл шаруашылығы» кафедрасы"}, "p0181": {"n": "Муканова А.Б", "g": "«Ауыл шаруашылығы» кафедрасы"}, "p0182": {"n": "Камзаева Г.Б", "g": "«Ауыл шаруашылығы» кафедрасы"}, "p0183": {"n": "Нурсеитова А.Е", "g": "«Ауыл шаруашылығы» кафедрасы"}, "p0184": {"n": "Қайрамханұлы М", "g": "«Ауыл шаруашылығы» кафедрасы"}, "p0185": {"n": "Дждаманова Д.И", "g": "«Ауыл шаруашылығы» кафедрасы"}, "p0186": {"n": "Мукажанов Н", "g": "«Дене шынықтыру және спорт» кафедрасы"}, "p0187": {"n": "Богданов О", "g": "«Дене шынықтыру және спорт» кафедрасы"}, "p0188": {"n": "Ибраев Б", "g": "«Дене шынықтыру және спорт» кафедрасы"}, "p0189": {"n": "Сағынбаев Ераман", "g": "«Дене шынықтыру және спорт» кафедрасы"}, "p0190": {"n": "Жуманбаев Айбек", "g": "«Дене шынықтыру және спорт» кафедрасы"}, "p0191": {"n": "Сахаев Б.Т", "g": "«Дене шынықтыру және спорт» кафедрасы"}, "p0192": {"n": "Зейнуллина А.Ж", "g": "«Экономика және қаржы» кафедрасы"}, "p0193": {"n": "Паримбекова Л.З", "g": "«Экономика және қаржы» кафедрасы"}, "p0194": {"n": "Абылкасимова Ж.А", "g": "«Экономика және қаржы» кафедрасы"}, "p0195": {"n": "Тлемисов У.Б", "g": "«Экономика және қаржы» кафедрасы"}, "p0196": {"n": "Оразгалиева А.К", "g": "«Экономика және қаржы» кафедрасы"}, "p0197": {"n": "Токсеитова А.С", "g": "«Экономика және қаржы» кафедрасы"}, "p0198": {"n": "Есенгулова Н", "g": "«Ветеринария» кафедрасы"}, "p0199": {"n": "Токаев З.Г", "g": "«Ветеринария» кафедрасы"}, "p0200": {"n": "Билялов Е", "g": "«Ветеринария» кафедрасы"}, "p0201": {"n": "Жексенаева А.Б", "g": "«Ветеринария» кафедрасы"}, "p0202": {"n": "Зайнеттинова Д.Б", "g": "«Ветеринария» кафедрасы"}, "p0203": {"n": "Жайлаубаев Ж.Д", "g": "«Ветеринария» кафедрасы"}, "p0204": {"n": "Жакиянова М.С", "g": "«Ветеринария» кафедрасы"}, "p0205": {"n": "Муратбаев Д.М", "g": "«Ветеринария» кафедрасы"}, "p0206": {"n": "Мұқатаев А.М", "g": "«Ветеринария» кафедрасы"}, "p0207": {"n": "Ахметжанова А.Е", "g": "«Ветеринария» кафедрасы"}, "p0208": {"n": "Амирханов Ш.А", "g": "«Биоинженерлік жүйелер» кафедрасы"}, "p0209": {"n": "Абдилова Г.Б", "g": "«Биоинженерлік жүйелер» кафедрасы"}, "p0210": {"n": "Бепеева А.Е", "g": "«Биоинженерлік жүйелер» кафедрасы"}, "p0211": {"n": "Джумажанова М.М", "g": "«Биоинженерлік жүйелер» кафедрасы"}, "p0212": {"n": "Қайырбекова Т.М", "g": "«Биоинженерлік жүйелер» кафедрасы"}, "p0213": {"n": "Ташыбаева М.М", "g": "«Биоинженерлік жүйелер» кафедрасы"}, "p0214": {"n": "Темиржанова З.Н", "g": "«Биоинженерлік жүйелер» кафедрасы"}, "p0215": {"n": "Жұмаділов І.Т", "g": "«Құрылыс және геодезия» кафедрасы"}, "p0216": {"n": "Смагулова М.Ғ", "g": "«Құрылыс және геодезия» кафедрасы"}, "p0217": {"n": "Молдаханова А.Б", "g": "«Құрылыс және геодезия» кафедрасы"}, "p0218": {"n": "Бексултанова З.Б", "g": "«Құрылыс және геодезия» кафедрасы"}, "p0219": {"n": "Алтынбекова Ә.Ғ", "g": "«Құрылыс және геодезия» кафедрасы"}, "p0220": {"n": "Қалиев А.А", "g": "«Құрылыс және геодезия» кафедрасы"}, "p0221": {"n": "Серикбаева С.Ш", "g": "«Құрылыс және геодезия» кафедрасы"}, "p0222": {"n": "Толеубекова С.С", "g": "«Құрылыс және геодезия» кафедрасы"}, "p0223": {"n": "Сейдина М.З", "g": "«Педагогика және психология» кафедрасы"}, "p0224": {"n": "Алшинбаева А.С", "g": "«Педагогика және психология» кафедрасы"}, "p0225": {"n": "Аманжол С", "g": "«Педагогика және психология» кафедрасы"}, "p0226": {"n": "Тұрғанбаева Б.Ш", "g": "«Педагогика және психология» кафедрасы"}, "p0227": {"n": "Абишева Ш.Ш", "g": "«Педагогика және психология» кафедрасы"}, "p0228": {"n": "Байгундинова Б.И", "g": "«Педагогика және психология» кафедрасы"}, "p0229": {"n": "Алимгазинова А.К", "g": "«Педагогика және психология» кафедрасы"}, "p0230": {"n": "Алканова З.С", "g": "«Педагогика және психология» кафедрасы"}, "p0231": {"n": "Мухметова Р.Ж", "g": "«Педагогика және психология» кафедрасы"}, "p0232": {"n": "Смаилова Б.Т", "g": "Физика-математика ғылымдары кафедрасы"}, "p0233": {"n": "Рысжанова А.С", "g": "Физика-математика ғылымдары кафедрасы"}, "p0234": {"n": "Каженова Ж.С", "g": "Физика-математика ғылымдары кафедрасы"}, "p0235": {"n": "Сагитова Ш.Г", "g": "Физика-математика ғылымдары кафедрасы"}, "p0236": {"n": "Тайболдина К.Р", "g": "Физика-математика ғылымдары кафедрасы"}, "p0237": {"n": "Рахматуллина З.Т", "g": "Физика-математика ғылымдары кафедрасы"}, "p0238": {"n": "Нұрақова Г.О", "g": "Физика-математика ғылымдары кафедрасы"}, "p0239": {"n": "Асқар Ш.Ұ", "g": "Физика-математика ғылымдары кафедрасы"}, "p0240": {"n": "Ахмет А.Н", "g": "Қазақ филологиясы кафедрасы"}, "p0241": {"n": "Құрманбаева Қарлығаш", "g": "Қазақ филологиясы кафедрасы"}, "p0242": {"n": "Абылкасымова Г.А", "g": "Қазақ филологиясы кафедрасы"}, "p0243": {"n": "Сабырбаева Раушан Қ", "g": "Қазақ филологиясы кафедрасы"}, "p0244": {"n": "Сейтқалиева Б.С", "g": "Sharim Hig School"}, "p0245": {"n": "Каженов Е.А", "g": "Sharim Hig School"}, "p0246": {"n": "Атшыбаева А.М", "g": "Sharim Hig School"}, "p0247": {"n": "Құрманғажиева Д.Қ", "g": "Sharim Hig School"}, "p0248": {"n": "Турсунова А.М", "g": "Sharim Hig School"}, "p0249": {"n": "Кәріпбай А.А", "g": "Sharim Hig School"}, "p0250": {"n": "Анкежанова Д.О", "g": "Sharim Hig School"}, "p0251": {"n": "Досалова Г.С", "g": "Sharim Hig School"}, "p0252": {"n": "Омарханова Ш.Л", "g": "Sharim Hig School"}, "p0253": {"n": "Жумабекова А.М", "g": "Sharim Hig School"}, "p0254": {"n": "Оразгалиев Е.Е", "g": "Sharim Hig School"}, "p0255": {"n": "Ыбышева Д.С", "g": "Sharim Hig School"}, "p0256": {"n": "Сабитова А.Н", "g": "Химия және экология кафедрасы"}, "p0257": {"n": "Қабышева Ж.К", "g": "Химия және экология кафедрасы"}, "p0258": {"n": "Нурмухамбетова А.Н", "g": "Химия және экология кафедрасы"}, "p0259": {"n": "Абдрахманова А.Б", "g": "Химия және экология кафедрасы"}, "p0260": {"n": "Иманкулова Ғ.У", "g": "Химия және экология кафедрасы"}, "p0261": {"n": "Степанова О.А", "g": "Кафедра техфизика и теплоэнергетика"}, "p0262": {"n": "Ермоленко М.В", "g": "Кафедра техфизика и теплоэнергетика"}, "p0263": {"n": "Абдыханова Б,А", "g": "Шет және орыс тілідер кафедрасы"}, "p0264": {"n": "Турикпенова А.Ж", "g": "Шет және орыс тілідер кафедрасы"}, "p0265": {"n": "Букпанова С.К", "g": "Шет және орыс тілідер кафедрасы"}, "p0266": {"n": "Абдешова А.А", "g": "Шет және орыс тілідер кафедрасы"}, "p0267": {"n": "Дюсенова А.Б", "g": "Шет және орыс тілідер кафедрасы"}, "p0268": {"n": "Еркинбеков М.Б", "g": "Шет және орыс тілідер кафедрасы"}, "p0269": {"n": "Жангалиева Д.А", "g": "Шет және орыс тілідер кафедрасы"}, "p0270": {"n": "Талғатова М.Т", "g": "Шет және орыс тілідер кафедрасы"}, "p0271": {"n": "Тохтарова Ж.А", "g": "Шет және орыс тілідер кафедрасы"}, "p0272": {"n": "Тагильцева А.В", "g": "Шет және орыс тілідер кафедрасы"}, "p0273": {"n": "Смаилова Б.К", "g": "Шет және орыс тілідер кафедрасы"}, "p0274": {"n": "Дюсенкенова И.М", "g": "Шет және орыс тілідер кафедрасы"}, "p0275": {"n": "Байсарина К.К", "g": "«Тарих және өнер» кафедрасы"}, "p0276": {"n": "Исин А.И", "g": "«Тарих және өнер» кафедрасы"}, "p0277": {"n": "Мукатаева З.К", "g": "«Тарих және өнер» кафедрасы"}, "p0278": {"n": "Мұқатаева А.А", "g": "«Тарих және өнер» кафедрасы"}, "p0279": {"n": "Ахметова Р.Д", "g": "«Тарих және өнер» кафедрасы"}, "p0280": {"n": "Абенова Г.А", "g": "«Тарих және өнер» кафедрасы"}, "p0281": {"n": "Бакытжанова А.Б", "g": "«Тарих және өнер» кафедрасы"}, "p0282": {"n": "Бодауова Б.К", "g": "«Тарих және өнер» кафедрасы"}, "p0283": {"n": "Татиева М.Е", "g": "«Тарих және өнер» кафедрасы"}, "p0284": {"n": "Абдуллина К.Е", "g": "«Тарих және өнер» кафедрасы"}, "p0285": {"n": "Алмабек Ә.А", "g": "«Тарих және өнер» кафедрасы"}, "p0286": {"n": "Омарбаев К.С", "g": "«Тарих және өнер» кафедрасы"}, "p0287": {"n": "Кәрімова А.Т", "g": "«Тарих және өнер» кафедрасы"}}, "seats": {"p0001": "t3", "p0002": "t3", "p0003": "t3", "p0004": "t3", "p0005": "t3", "p0006": "t1", "p0007": "t1", "p0008": "t1", "p0009": "t1", "p0010": "t1", "p0011": "t1", "p0012": "t1"}, "tables": {"t1": {"cap": 12, "name": "Стол 1", "o": 1}, "t10": {"cap": 12, "name": "Стол 10", "o": 10}, "t11": {"cap": 12, "name": "Стол 11", "o": 11}, "t12": {"cap": 12, "name": "Стол 12", "o": 12}, "t13": {"cap": 12, "name": "Стол 13", "o": 13}, "t14": {"cap": 12, "name": "Стол 14", "o": 14}, "t15": {"cap": 12, "name": "Стол 15", "o": 15}, "t16": {"cap": 12, "name": "Стол 16", "o": 16}, "t17": {"cap": 12, "name": "Стол 17", "o": 17}, "t18": {"cap": 12, "name": "Стол 18", "o": 18}, "t19": {"cap": 12, "name": "Стол 19", "o": 19}, "t2": {"cap": 12, "name": "Стол 2", "o": 2}, "t20": {"cap": 12, "name": "Стол 20", "o": 20}, "t21": {"cap": 12, "name": "Стол 21", "o": 21}, "t22": {"cap": 12, "name": "Стол 22", "o": 22}, "t23": {"cap": 12, "name": "Стол 23", "o": 23}, "t24": {"cap": 12, "name": "Стол 24", "o": 24}, "t25": null, "t26": null, "t27": null, "t28": null, "t29": null, "t3": {"cap": 12, "name": "Стол 3", "o": 3}, "t30": null, "t31": null, "t32": null, "t4": {"cap": 12, "name": "Стол 4", "o": 4}, "t5": {"cap": 12, "name": "Стол 5", "o": 5}, "t6": {"cap": 12, "name": "Стол 6", "o": 6}, "t7": {"cap": 12, "name": "Стол 7", "o": 7}, "t8": {"cap": 12, "name": "Стол 8", "o": 8}, "t9": {"cap": 12, "name": "Стол 9", "o": 9}}, "marks": {}};
+  {active=h?.active||active;ready=true;render()}
+  if(h?.person){edit(h.person.id);$('pn').value=h.person.n;$('pg').value=h.person.g}
+  const slow=setTimeout(()=>{$('save').textContent='Данные пока не отвечают, жду связь'},10000);
+  const db=window.claude?.use?await claude.use('db'):null;
+  if(!db){clearTimeout(slow);ready=true;render();backup();$('save').textContent=local?'Сохраняется в этом браузере':'Правки здесь не сохраняются, скачайте файл в конце';return}
+  ref=db.doc('plan/main');
+  ref.onSnapshot(s=>{
+    if(!s.metadata.fromCache){clearTimeout(slow);if(!queue.length)$('save').textContent='Сохранено';ready=true}
+    if(s.metadata.fromCache&&(ready||!s.exists))return;
+    S={people:{},seats:{},tables:{},...structuredClone(s.data()||{})};
+    queue.forEach(play);render();backup();if(!s.metadata.fromCache)flush();
+  },()=>{clearTimeout(slow);$('save').textContent='Связь с данными потеряна, обновите страницу'});
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({active,sel:[...sel],view:document.body.className.slice(1),text:$('dlg').open?$('text').value:'',person:$('pd').open?{id:who,n:$('pn').value,g:$('pg').value}:null}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
