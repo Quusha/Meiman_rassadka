@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@600;700&display=swap">
 <style>
-/* Новогодний зал: хвойный пол, белые скатерти. Мандариновый — только выбранный стол и занятые места */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e1f1a);--ink:light-dark(#0d2a23,#e9f4f0);--dim:light-dark(#4e6b63,#9dbdb3);--line:light-dark(#dbe6e2,#23403a);--soft:light-dark(#eef4f2,#19322b);--pri:light-dark(#0f4a3c,#bfe6d9);--onpri:light-dark(#fff,#0b2a22);--floor:light-dark(#0f4a3c,#08271f);--card:light-dark(#1a5a4a,#113a2f);--onf:#fff;--dimf:#b9dbd0;--hot:#ff9233;--onhot:#2a1300;--disp:Unbounded,"Golos Text",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -56,7 +55,6 @@ section{overflow-y:auto;padding:16px 20px 40px}
 .man .ed{flex:none;width:44px;padding:0;background:none;color:var(--dim)}.ed svg{display:block;margin:auto}
 .man small{color:var(--dim);font-size:13px;text-align:right}.man .owe{color:light-dark(#b3160a,#ffa598);font-weight:500}
 .empty{color:var(--dim);max-width:46ch}
-/* гирлянда прокручивается вместе с залом */
 #tables{background:var(--floor) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='40'%3E%3Cpath d='M0 4Q45 30 90 4T180 4' fill='none' stroke='%23ffffff' stroke-opacity='.35' stroke-width='1.5'/%3E%3Cpath d='M90 4Q135 30 180 4' fill='none' stroke='%23ffffff' stroke-opacity='.35' stroke-width='1.5'/%3E%3Cg%3E%3Ccircle cx='22' cy='18' r='4.5' fill='%23ff9233'/%3E%3Ccircle cx='45' cy='22' r='4.5' fill='%23fff3d6'/%3E%3Ccircle cx='68' cy='18' r='4.5' fill='%23ff9233'/%3E%3Ccircle cx='112' cy='18' r='4.5' fill='%23fff3d6'/%3E%3Ccircle cx='135' cy='22' r='4.5' fill='%23ff9233'/%3E%3Ccircle cx='158' cy='18' r='4.5' fill='%23fff3d6'/%3E%3C/g%3E%3C/svg%3E") repeat-x 0 0 local;color:var(--onf);padding-top:44px}
 .tools{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:16px}.tools label{display:flex;gap:8px;align-items:center}
 .tools input{width:74px;background:#fff;color:#0d2a23;border-color:#fff}.tools button{background:#ffffff24;color:#fff}.tools button:hover{background:#ffffff3d!important}.tools #auto{background:#fff;color:#0f4a3c;font-weight:600}.tools #auto:hover{background:#dff1eb!important}
@@ -116,7 +114,6 @@ function person(line){
   const rest=m[3].replace(/^0/,'').trim(),paid=rest.startsWith('+'),note=rest.replace(/^[+\-–—\s]+/,'').replace(/^\((.*)\)$/,'$1');
   return{n:m[1],sum:+m[2].replace(/\s/,''),paid,note:note.length>2?note:''};
 }
-// lines: [{text, lvl}], lvl — номер списка Word, если он есть
 function parse(lines){
   const full=lines.filter(l=>tidy(l.text)),first=full[0]?.lvl;
   const byList=first&&full.some(l=>l.lvl&&l.lvl!==first),sums=full.some(l=>!person(l.text).plain),blanks=lines.some((l,i)=>i&&i<lines.length-1&&!tidy(l.text));
@@ -154,7 +151,6 @@ async function readFile(f){
   if(ext=='txt')return parse((await f.text()).split(/\r?\n/).map(text=>({text})));
   throw Error('Этот формат не читается. Подойдут docx, xlsx, csv и txt');
 }
-// id стола — первый свободный номер, порядок в зале — отдельно: после перестановки они не совпадают
 const slot=(tables,cap=10)=>{let n=1;while(tables['t'+n])n++;return['t'+n,{name:'Стол '+n,cap,o:Math.max(0,...Object.values(tables).filter(Boolean).map(t=>t.o))+1}]};
 function build(list,old){
   const st={people:{},seats:{},tables:{},marks:structuredClone(old.marks||{})},left={};
@@ -174,8 +170,6 @@ function build(list,old){
 /* ---- состояние, отмена, сохранение ---- */
 function merge(t,p){for(const k in p)if(isObj(p[k])&&isObj(t[k]))merge(t[k],p[k]);else t[k]=structuredClone(p[k])}
 function inverse(t,p){const r={};for(const k in p)r[k]=isObj(p[k])&&isObj(t[k])?inverse(t[k],p[k]):structuredClone(t[k]??null);return r}
-// Копия в браузере: состояние и неотправленные правки переживают перезагрузку, даже если база не ответила
-// shortcut: очередь одна на браузер, при двух открытых вкладках офлайн выживет очередь последней
 const KEY='seating-file-32';
 let local=true;
 function backup(){try{localStorage.setItem(KEY,JSON.stringify({S,queue,active,mode,undo:undo.slice(-30)}));local=true}catch{try{localStorage.setItem(KEY,JSON.stringify({S,queue,active}));local=true}catch{local=false}}}
@@ -184,20 +178,55 @@ const limit=p=>{let t;return Promise.race([p,new Promise((_,no)=>t=setTimeout(()
 const play=op=>{if(op.set)S=structuredClone(op.set);else merge(S,op.patch)};
 function act(op,label='правка'){
   if(!ready)return say('Подождите, данные ещё загружаются');
-  $('toast').hidden=true; // иначе «Вернуть как было» отменит уже другое действие
+  $('toast').hidden=true;
   if(label){undo.push({label,...(op.set?{set:structuredClone(S)}:{patch:inverse(S,op.patch)})});if(undo.length>100)undo.shift()}
   play(op);
   const last=queue.at(-1);
   if(op.patch&&last?.patch&&(queue.length>1||!busy))merge(last.patch,op.patch);else queue.push(structuredClone(op));
   render();backup();flush();
 }
+
+/* ---- GOOGLE ТАБЛИЦА ---- */
+const WEB_APP_URL='https://script.google.com/macros/s/AKfycby35GkDGlncD2jexEWUky4p34whXIcImnel3GwDwlacoydzxH3HOtj-RthgqezdXw_7/exec';
+const TOKEN='Shakarim2026';
+function loadFromSheet(callback){
+  const cbName='jsonp_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+  window[cbName]=function(response){
+    delete window[cbName];
+    if(script.parentNode)script.parentNode.removeChild(script);
+    if(response&&response.success)callback(response.data);
+    else{console.error('Ошибка чтения:',response&&response.error);callback(null)}
+  };
+  const script=document.createElement('script');
+  script.src=WEB_APP_URL+'?action=get&callback='+cbName;
+  script.onerror=function(){delete window[cbName];if(script.parentNode)script.parentNode.removeChild(script);console.error('Не удалось загрузить данные');callback(null)};
+  document.body.appendChild(script);
+}
+async function saveToSheet(state){
+  const res=await fetch(WEB_APP_URL,{
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:JSON.stringify({action:'set',token:TOKEN,set:state})
+  });
+  return await res.json();
+}
+
 async function flush(){
-  if(!ref){if(queue.length)$('save').textContent=local?'Сохранено в этом браузере':'Не сохраняется, скачайте файл в конце';return}
-  if(busy)return;busy=true;
-  while(queue.length){
+  if(busy)return;
+  if(!queue.length){$('save').textContent='Сохранено';return}
+  busy=true;
+  try{
     $('save').textContent='Сохраняю…';
-    try{await limit(queue[0].set?ref.set(queue[0].set):ref.update(queue[0].patch));queue.shift();backup();$('save').textContent='Сохранено'}
-    catch(e){$('save').textContent=e?.code=='invalid_argument'?'Нет прав на изменение, правки не сохраняются':local?'Сохранено в браузере, отправляю ещё раз':'Не сохранилось, пробую ещё раз';busy=false;if(e?.code!='invalid_argument')setTimeout(flush,4000);return}
+    const r=await limit(saveToSheet(S));
+    if(!r||!r.success)throw Error(r&&r.error||'save failed');
+    queue.length=0;
+    backup();
+    $('save').textContent='Сохранено';
+  }catch(e){
+    $('save').textContent=local?'Сохранено в браузере, отправляю ещё раз':'Не сохранилось, пробую ещё раз';
+    busy=false;
+    setTimeout(flush,4000);
+    return;
   }
   busy=false;
 }
@@ -232,23 +261,19 @@ const seats=(n,cap)=>{
 function chairs(n,cap){
   return `<svg viewBox="0 0 130 130" aria-hidden="true">${seats(n,cap)}<text x="65" y="71.5" text-anchor="middle" fill="#0d2a23">${n}/${cap}</text></svg>`;
 }
-/* ---- карта круглого зала: круг радиусом 480 в поле 1000×1000 ---- */
 const MARKS={stage:{n:'Сцена',x:500,y:78,w:240,h:76},dance:{n:'Танцпол',x:500,y:500,w:230,h:230},door:{n:'Вход',x:500,y:950,w:130,h:46},bar:{n:'Бар',x:905,y:500,w:80,h:150,off:true}};
 const marks=()=>Object.entries(MARKS).map(([k,d])=>({k,...d,...S.marks?.[k]}));
-// Ровные круги от стены к центру, мимо сцены, танцпола, входа и бара
 function slots(d,need){
   const out=[],rest=[],M=marks().filter(m=>!m.off);
   for(let R=476-d/2;R>=d/2;R-=d){
     const n=Math.floor(Math.PI/Math.asin(d/2/R)),ring=[];
     for(let i=0;i<n;i++){const a=(i+.5)/n*2*Math.PI-Math.PI/2,x=500+R*Math.cos(a),y=500+R*Math.sin(a);
       if(M.every(m=>m.k=='dance'?Math.hypot(x-m.x,y-m.y)>=m.w/2+d/2:Math.hypot(Math.max(0,Math.abs(x-m.x)-m.w/2),Math.max(0,Math.abs(y-m.y)-m.h/2))>=d/2))ring.push({x,y})}
-    // неполный круг заполняем через равные промежутки, чтобы зал не был однобоким
     const k=Math.max(0,Math.min(ring.length,need-out.length)),pick=new Set(Array.from({length:k},(_,i)=>Math.floor((i+.5)*ring.length/k)));
     ring.forEach((p,i)=>(pick.has(i)?out:rest).push(p));
   }
   return[...out,...rest];
 }
-// Столы, которые двигали, стоят где поставили; остальные занимают свободные места
 function layout(T=tabs()){
   let d=132,free=slots(d,T.length);while(free.length<T.length&&d>28)free=slots(d-=3,T.length);
   const pos={},near=(p,l)=>l.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<d*.9);
@@ -288,7 +313,6 @@ function render(){
   const card=t=>{const l=by[t.id]||[];return `<div class="t${t.id==active?' on':''}" data-t="${t.id}" draggable="true"><button data-f="${t.id}" aria-pressed="${t.id==active}">${esc(t.name)}${t.lock?'<small>закреплён</small>':''}</button>${chairs(l.length,t.cap)}${[...groups(l)].map(([g,m])=>`<h3>${esc(g)}</h3>`+m.map(id=>`<div class="sit" draggable="true" data-p="${id}"><button class="who" data-s="${id}" data-f="s${id}" aria-pressed="${sel.has(id)}">${esc(S.people[id].n)}</button></div>`).join('')).join('')}</div>`};
   const M=mode=='m';$('vc').setAttribute('aria-pressed',!M);$('vm').setAttribute('aria-pressed',M);$('mt').hidden=!M;$('tables').className=M?'plan':'';$('mv').setAttribute('aria-pressed',mv);
   for(const m of marks())document.querySelector(`[data-k=${m.k}]`).setAttribute('aria-pressed',!m.off);
-  // во время перетаскивания карту не перерисовываем, иначе стол выпадет из-под пальца
   if(!drag){$('hall').className=M?'map':'';$('hall').innerHTML=M?plan2d(by)+(A?card({id:active,...A}):''):T.map(card).join('')}
   if(focus)[...document.querySelectorAll('[data-f]')].find(e=>e.dataset.f==focus)?.focus({preventScroll:true});
 }
@@ -320,12 +344,10 @@ $('mv').onclick=()=>{mv=!mv;render()};
 $('mt').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;const m=marks().find(m=>m.k==k);act({patch:{marks:{[k]:{x:m.x,y:m.y,off:!m.off}}}},m.off?'добавить: '+m.n:'убрать: '+m.n)});
 $('even').onclick=()=>{act({patch:{tables:Object.fromEntries(tabs().map(t=>[t.id,{x:null,y:null}]))}},'расстановка на карте');say('Столы расставлены ровными кругами',true)};
 let moved=false;
-// Круг: дальше стены поставить нельзя
 function clamp(m,x,y){
   const k=m.startsWith('mark:')&&MARKS[m.slice(5)],r=k?Math.min(k.w,k.h)/2:layout().d/2,R=488-r,q=Math.hypot(x-500,y-500);
   return q>R?{x:Math.round(500+(x-500)*R/q),y:Math.round(500+(y-500)*R/q)}:{x:Math.round(x),y:Math.round(y)};
 }
-// Вместе с одним столом закрепляем и остальные, чтобы они не перескочили
 function put2d(m,p){
   const {pos}=layout(),mark=m.startsWith('mark:');if(!mark)pos[m]=p;
   act({patch:{tables:pos,...(mark&&{marks:{[m.slice(5)]:{...p,off:false}}})}},'перестановка на карте');
@@ -334,7 +356,7 @@ const spot=m=>m.startsWith('mark:')?marks().find(x=>'mark:'+x.k==m):layout().pos
 const at2d=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform($('plan').getScreenCTM().inverse());
 $('hall').addEventListener('pointerdown',e=>{moved=false;const g=e.target.closest('[data-m]');if(!g||!mv||e.button)return;
   const m=g.dataset.m,p=at2d(e),o=spot(m);drag={g,m,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,to:null};g.setPointerCapture(e.pointerId)});
-$('hall').addEventListener('pointermove',e=>{if(drag&&!e.buttons)return drop2d(); // кнопку отпустили за окном
+$('hall').addEventListener('pointermove',e=>{if(drag&&!e.buttons)return drop2d();
   if(!drag||!drag.to&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6)return;
   if(!drag.to)drag.g.parentNode.append(drag.g);
   const p=at2d(e);drag.to=clamp(drag.m,p.x+drag.dx,p.y+drag.dy);drag.g.setAttribute('transform',`translate(${drag.to.x} ${drag.to.y})`)});
@@ -372,7 +394,6 @@ $('tn').onchange=e=>{const n=num(e,1,200),T=tabs(),p={},all={...S.tables};
   cut.forEach(t=>p[t.id]=null);if(Object.keys(p).length)act({patch:{tables:p}},'число столов')};
 $('del').onclick=()=>{const l=at(active);act({patch:{tables:{[active]:null},seats:Object.fromEntries(l.map(id=>[id,null]))}},'удаление стола');say('Стол удалён'+(l.length?', его гости снова в списке':''),true)};
 $('clear').onclick=()=>{const l=ids().filter(id=>seatOf(id)&&!S.tables[seatOf(id)].lock);if(l.length){act({patch:{seats:Object.fromEntries(l.map(id=>[id,null]))}},'освобождение столов');say('Столы свободны, кроме закреплённых',true)}};
-// Отдел занимает пустые столы целиком, остаток идёт туда, где после него меньше всего пустых мест
 function autoPlan(){
   const T=tabs().filter(t=>!t.lock).map(t=>({...t,free:t.cap-at(t.id).length})),seats={},tables={},cap=tabs()[0]?.cap||10;
   const put=(t,l)=>{l.forEach(id=>seats[id]=t.id);t.free-=l.length};
@@ -448,7 +469,6 @@ async function save(filename,make,btn){
   }catch(e){if(e?.code!='declined')say('Файл не скачался. '+(e?.code=='rate_limited'?'Подождите немного и нажмите ещё раз':'Попробуйте ещё раз'))}
   btn.disabled=false;
 }
-// Шрифт списка меньше, если гостей много, чтобы стол поместился на один лист
 async function placards(){
   const p=(t,sz,b,brk)=>`<w:p><w:pPr>${brk?'<w:pageBreakBefore/>':''}<w:spacing w:before="0" w:after="${b?360:60}"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${b?'<w:b/>':''}<w:sz w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r></w:p>`;
   return docx(tabs().map(t=>({name:t.name,l:at(t.id)})).filter(t=>t.l.length),(t,i)=>p(t.name,t.name.length>12?80:144,1,i)+t.l.map(id=>p(S.people[id].n,t.l.length>30?22:t.l.length>16?32:44)).join(''));
@@ -475,34 +495,19 @@ async function start(h){
   {active=h?.active||active;ready=true;render()}
   if(h?.person){edit(h.person.id);$('pn').value=h.person.n;$('pg').value=h.person.g}
   const slow=setTimeout(()=>{$('save').textContent='Данные пока не отвечают, жду связь'},10000);
-  const db=window.claude?.use?await claude.use('db'):null;
-  // ====== ПОДКЛЮЧЕНИЕ К GOOGLE ТАБЛИЦЕ ======
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycby35GkDGlncD2jexEWUky4p34whXIcImnel3GwDwlacoydzxH3HOtj-RthgqezdXw_7/exec';
-const TOKEN = 'Shakarim2026';
-
-// Чтение через JSONP (обход CORS)
-function loadFromSheet(callback) {
-  const cbName = 'jsonp_' + Date.now();
-  window[cbName] = function(response) {
-    delete window[cbName];
-    script.remove();
-    if (response.success) callback(response.data);
-    else { console.error('Ошибка чтения:', response.error); callback(null); }
-  };
-  const script = document.createElement('script');
-  script.src = WEB_APP_URL + '?action=get&callback=' + cbName;
-  script.onerror = function() { delete window[cbName]; callback(null); };
-  document.body.appendChild(script);
-}
-
-// Запись через POST с text/plain (обход preflight)
-async function saveToSheet(state) {
-  const res = await fetch(WEB_APP_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-    body: JSON.stringify({ action: 'set', token: TOKEN, set: state })
+  // Загружаем состояние из Google Таблицы
+  loadFromSheet(function(data){
+    clearTimeout(slow);
+    ready=true;
+    if(data&&data.people){
+      S={people:{},seats:{},tables:{},marks:{},...data};
+      queue.forEach(play);
+      $('save').textContent='Сохранено';
+    }else{
+      $('save').textContent=local?'Сохранено в этом браузере':'Правки не сохраняются';
+    }
+    render();backup();
   });
-  return await res.json();
 }
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({active,sel:[...sel],view:document.body.className.slice(1),text:$('dlg').open?$('text').value:'',person:$('pd').open?{id:who,n:$('pn').value,g:$('pg').value}:null}));
